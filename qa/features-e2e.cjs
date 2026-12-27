@@ -198,6 +198,15 @@ const baseFixture = JSON.parse(
     A.deepEqual(await p.evaluate(() => t.calls), [
       ['media_player', 'join', { entity_id: 'media_player.salon_tv', group_members: ['media_player.balcony_audio'] }],
     ]);
+    // 1-tap unjoin on joined follower kitchen_audio => immediate media_player.unjoin (no dialog!)
+    await q('#gc-targets [data-placement="4"]').click();
+    A.deepEqual(await p.evaluate(() => t.calls.at(-1)), ['media_player', 'unjoin', { entity_id: 'media_player.kitchen_audio' }]);
+    A(await q('#gc-dialog').isHidden());
+    // 1-tap on group leader salon_tv => opens audioGroup checklist dialog
+    await q('#gc-targets [data-placement="2"]').click();
+    A(await q('#gc-dialog').isVisible());
+    A.equal(await q('#gc-dialog [data-audio-toggle]').count(), 3);
+    await q('#gc-dismiss').click();
 
     // Second simultaneous stream gets a distinct group color AND updates in-place (same DOM button node!)
     const colorUpdate = await p.evaluate(() => {
@@ -306,7 +315,7 @@ const baseFixture = JSON.parse(
     A(/^\d+px$/.test(planeDims.w) && /^\d+px$/.test(planeDims.h));
     await q('#gc-more').click();
     await q('[data-open="diagnostics"]').click();
-    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.3\n'));
+    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.4\n'));
     const zOrder = await p.locator('genie-floorplan').evaluate(el => {
       const sr = el.shadowRoot;
       return [

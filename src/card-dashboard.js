@@ -1,5 +1,5 @@
 // Compact Home Assistant card. The editor and legacy offline walkthrough keep their own presentation.
-const GENIE_CARD_VERSION = '1.9.3';
+const GENIE_CARD_VERSION = '1.9.4';
 const GENIE_AUDIO_COLORS = ['#34d399', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185', '#fb923c'];
 const GENIE_CARD_COPY = {
   he: {home:'מפת הבית', morning:'בוקר טוב', afternoon:'צהריים טובים', evening:'ערב טוב', night:'לילה טוב', connected:'מחובר', offline:'לא מחובר', lights:'תאורה ותריסים', climate:'מיזוג', media:'מדיה', utilities:'מערכות', options:'עוד', rooms:'כל החדרים', loose:'תריסים ללא מיקום', off:'כבוי', on:'דולק', absent:'לא זמין', open:'פתח', stop:'עצור', close:'סגור', dismiss:'סגור חלונית', position:'אחוז פתיחה',adjustPosition:'גרור מעלה לפתיחה',adjustCurtain:'גרור לפתיחת הווילון',positionUnknown:'אחוז הפתיחה לא ידוע', details:'פרטים נוספים',holdHelp:'לחיצה קצרה להדלקה או לכיבוי, לחיצה ארוכה לפרטים נוספים', empty:'אין פקדים זמינים לחדר הזה.', tools:'שליטה בתצוגה', floor:'בחירת קומה', level:'עוצמה', scenes:'תרחישים', lightsOn:'אורות דולקים', shuttersOpen:'תריסים פתוחים', unplaced:'לא הוגדר מיקום על המפה', shade:'תריס', unknown:'מצב לא ידוע', states:{open:'פתוח',closed:'סגור',opening:'נפתח',closing:'נסגר'}, failed:'הפעולה לא הצליחה', allHome:'כל הבית', zoomIn:'הגדלה', zoomOut:'הקטנה', zoomControls:'אזורי תצוגה וזום', audioGroup:'קבוצת שמע', audioJoined:'מחובר', audioAdd:'הוסף', audioLeave:'נתק אזור זה', audioJoinTo:'הצטרף ל־', audioMore:'שליטה מלאה / עוצמה', audioChoose:'בחר קבוצת שמע', audioJoinedToast:(room,leader)=>`${room} צורף ל־${leader}`, audioLeftToast:room=>`${room} נותק מהקבוצה`},
@@ -170,7 +170,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     for(const {p,i,x} of mediaRows){
       if(!state.online||!x.available)continue;
       const members=Array.isArray(x.groupMembers)?x.groupMembers:[];
-      const isGrouped=members.length>1;
+      const hasExternalLeader=Boolean(x.groupLeader)&&x.groupLeader!==x.key;
+      const isGrouped=members.length>1||hasExternalLeader;
       if(!x.canGroup&&!isGrouped)continue;
       const isActive=activeStatuses.includes(x.rawState)||isGrouped;
       if(!isActive)continue;
@@ -178,10 +179,11 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       let g=byKey.get(gKey);
       if(!g){
         const color=GENIE_AUDIO_COLORS[byKey.size%GENIE_AUDIO_COLORS.length];
-        g={key:gKey,leaderId:isGrouped?(x.groupLeader||members[0]):x.key,leaderPlacement:p,leaderIdx:i,color,members:new Set(isGrouped?members:[x.key]),memberRows:[]};
+        const initMembers=isGrouped?(members.length>1?members:[x.groupLeader,x.key].filter(Boolean)):[x.key];
+        g={key:gKey,leaderId:isGrouped?(x.groupLeader||members[0]):x.key,leaderPlacement:p,leaderIdx:i,color,members:new Set(initMembers),memberRows:[]};
         byKey.set(gKey,g);
       }else{
-        if(isGrouped)for(const m of members)g.members.add(m);
+        if(members.length>1)for(const m of members)g.members.add(m);
         else g.members.add(x.key);
         if(x.key===g.leaderId){g.leaderPlacement=p;g.leaderIdx=i;}
       }
@@ -766,6 +768,10 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     const audio=computeAudioGroups(f);
     const myGroup=audio.playerGroup.get(x.key);
     const activeStreams=audio.groups.filter(g=>g.memberRows.some(r=>['playing','buffering','paused'].includes(r.x.rawState)));
+    if(myGroup&&myGroup.members.size>1&&x.key!==myGroup.leaderId&&adapter.unjoinGroup){
+      action(async()=>{await adapter.unjoinGroup(x.key);showNotice(c.audioLeftToast(p.name));});
+      return;
+    }
     if(myGroup&&(myGroup.members.size>1||['playing','buffering','paused'].includes(x.rawState))){
       open({kind:'audioGroup',leaderId:myGroup.leaderId,placementIdx:i},b);return;
     }
