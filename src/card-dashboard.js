@@ -289,8 +289,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     if(zoom.scale<=1.01){zoom.scale=1;zoom.tx=0;zoom.ty=0;if(!zoom.zone)zoom.zone='all';}
     else [zoom.tx,zoom.ty]=clampPan(zoom.scale,zoom.tx,zoom.ty);
     plane.style.transform=zoom.scale>1||zoom.tx||zoom.ty
-      ?`translate3d(${zoom.tx.toFixed(2)}px,${(baseShift+zoom.ty).toFixed(2)}px,0) scale(${zoom.scale.toFixed(4)})`
-      :(baseShift?`translateY(${baseShift}px)`:'');
+      ?`translate(${Math.round(zoom.tx)}px,${Math.round(baseShift+zoom.ty)}px) scale(${zoom.scale.toFixed(4)})`
+      :(baseShift?`translateY(${Math.round(baseShift)}px)`:'');
     plane.style.setProperty('--gc-zoom',zoom.scale.toFixed(4));
     plane.style.setProperty('--gc-zoom-inv',(1/Math.pow(zoom.scale,.55)).toFixed(4));
     plane.classList.toggle('is-zoomed',zoom.scale>1.01);

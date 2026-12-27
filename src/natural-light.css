@@ -11,7 +11,8 @@
 [data-gc-ambient=night] .gc-light[data-light-state=on]>i:first-child{background:var(--gc-day-src) center / 100% 100% no-repeat;opacity:var(--gc-level,1)}
 [data-gc-ambient=night] .gc-light[data-light-state=on]>i:last-child{background:var(--gc-tint,#ffd27a);opacity:.12}
 [data-gc-ambient=night] .gc-light[data-light-state=on][data-tint=on]>i:last-child{opacity:.18}
-[data-gc-ambient=night] [data-lit-ready]>.gc-light>i:first-child{visibility:hidden;background:none}
-[data-gc-ambient=night] [data-lit-ready]>.gc-light[data-tint=off]>i:last-child{visibility:hidden}
+[data-gc-ambient=night] [data-lit-ready]>.gc-light[data-tint=off]{display:none}
+[data-gc-ambient=night] [data-lit-ready]>.gc-light>i:first-child{display:none}
+[data-gc-ambient=day] [data-shadow-ready]>.gc-light[data-light-state=off],[data-gc-ambient=day] [data-shadow-ready]>.gc-light[data-light-state=unknown]{display:none}
 [data-gc-ambient=day] .gc-light[data-light-state=off]>i:first-child{opacity:.16}
 [data-gc-ambient=day] .gc-light[data-light-state=on][data-tint=off]>i:last-child{background:#ffe6a8;opacity:.08}

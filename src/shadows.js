@@ -61,11 +61,15 @@ function genieShadeDraw(d,now){
 }
 function genieLitDraw(d,now){
  d.litFrame=0;if(!d.layer.isConnected||GENIE_DIM_LAYER.get(d.layer)!==d||!d.litReady)return;
- const p=(now-d.litStart)/GENIE_SHADE_TIME,mix=d.litFrom===null||p>=1?1:p<=0?0:genieShadeEase(p),rgba=d.litOutput.data;
- for(let i=0,k=3;i<d.litTo.length;i++,k+=4){
+ const p=(now-d.litStart)/GENIE_SHADE_TIME,mix=d.litFrom===null||p>=1?1:p<=0?0:genieShadeEase(p),rgba=d.litOutput.data,src=d.dayPixels;
+ for(let i=0,k=0;i<d.litTo.length;i++,k+=4){
   const raw=mix===1?d.litTo[i]:Math.round(d.litFrom[i]+(d.litTo[i]-d.litFrom[i])*mix);
-  // Deterministic software alpha write (no GPU globalCompositeOperation) avoids C/M/Y/K tile corruption on mobile GPUs.
-  rgba[k]=raw<6?0:raw;
+  if(raw<6){
+   // Zero RGB as well as alpha so transparent pixels can never bleed bright fringes under bilinear GPU scaling.
+   rgba[k]=0;rgba[k+1]=0;rgba[k+2]=0;rgba[k+3]=0;
+  }else{
+   rgba[k]=src[k];rgba[k+1]=src[k+1];rgba[k+2]=src[k+2];rgba[k+3]=raw;
+  }
  }
  d.litCtx.putImageData(d.litOutput,0,0);
  if(mix<1)d.litFrame=requestAnimationFrame(t=>genieLitDraw(d,t));else d.litFrom=null;
@@ -137,10 +141,11 @@ function genieShadows(layer,daySrc=null){
      litCtx.fillStyle='rgba(255,210,122,0.10)';
      litCtx.fillRect(0,0,width,height);
      const litOutput=litCtx.getImageData(0,0,width,height);
-     for(let k=3;k<litOutput.data.length;k+=4)litOutput.data[k]=0;
+     const dayPixels=new Uint8ClampedArray(litOutput.data);
+     litOutput.data.fill(0);
      litCtx.putImageData(litOutput,0,0);
      litCanvas.dataset.genieLit='';litCanvas.setAttribute('aria-hidden','true');
-     d.litCanvas=litCanvas;d.litCtx=litCtx;d.litOutput=litOutput;d.litReady=true;
+     d.dayPixels=dayPixels;d.litCanvas=litCanvas;d.litCtx=litCtx;d.litOutput=litOutput;d.litReady=true;
      canvas.after(litCanvas);layer.setAttribute('data-lit-ready','');
     }
    }catch{ /* Keep CSS night reveal fallback if day image cannot be decoded on Canvas. */ }
