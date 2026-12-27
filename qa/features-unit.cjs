@@ -248,6 +248,30 @@ const GenieFloorplan = vm.runInNewContext(readSrc('ha-card.js') + ';GenieFloorpl
   card._sync(true);
   A.equal(updates.length, countAfterInit + 2); // force=true always syncs!
 
+  // Audio grouping metadata + allowlisted join/unjoin service calls
+  card._bindings.placements.sp1 = 'media_player.salon_sp';
+  card._bindings.placements.sp2 = 'media_player.balcony_sp';
+  card._bindings.placements.tv = 'media_player.plain_tv';
+  card._hass.states['media_player.salon_sp'] = { state: 'playing', attributes: { supported_features: 524288 | 16384, group_members: ['media_player.salon_sp', 'media_player.balcony_sp'] } };
+  card._hass.states['media_player.balcony_sp'] = { state: 'playing', attributes: { supported_features: 524288 | 16384, group_members: ['media_player.salon_sp', 'media_player.balcony_sp'] } };
+  card._hass.states['media_player.plain_tv'] = { state: 'playing', attributes: { supported_features: 16384 } };
+  const meta1 = card._audioGroupMeta('media_player.salon_sp', card._hass.states['media_player.salon_sp']);
+  A.equal(meta1.canGroup, true);
+  A.deepEqual([...meta1.groupMembers], ['media_player.salon_sp', 'media_player.balcony_sp']);
+  A.equal(meta1.groupLeader, 'media_player.salon_sp');
+  A.equal(card._audioGroupMeta('media_player.plain_tv', card._hass.states['media_player.plain_tv']).canGroup, false);
+  calls.length = 0;
+  await card._joinAudio('media_player.salon_sp', 'media_player.balcony_sp');
+  A.deepEqual(norm(calls.at(-1)), ['media_player', 'join', { entity_id: 'media_player.salon_sp', group_members: ['media_player.balcony_sp'] }]);
+  await card._unjoinAudio('media_player.balcony_sp');
+  A.deepEqual(norm(calls.at(-1)), ['media_player', 'unjoin', { entity_id: 'media_player.balcony_sp' }]);
+  // Allowlist & capability enforcement: unplaced entity or non-groupable TV rejected
+  const beforeBad = calls.length;
+  await card._joinAudio('media_player.salon_sp', 'media_player.not_in_package');
+  await card._joinAudio('media_player.salon_sp', 'media_player.plain_tv');
+  await card._unjoinAudio('media_player.not_in_package');
+  A.equal(calls.length, beforeBad);
+
   // Placed cover opens more-info safely
   card._actPlacement({ id: 'gate' });
   for (let i = 0; i < 4; i++) await Promise.resolve();

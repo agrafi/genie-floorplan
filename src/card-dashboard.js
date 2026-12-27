@@ -1,8 +1,9 @@
 // Compact Home Assistant card. The editor and legacy offline walkthrough keep their own presentation.
-const GENIE_CARD_VERSION = '1.8.10';
+const GENIE_CARD_VERSION = '1.9.0';
+const GENIE_AUDIO_COLORS = ['#34d399', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185', '#fb923c'];
 const GENIE_CARD_COPY = {
-  he: {home:'מפת הבית', morning:'בוקר טוב', afternoon:'צהריים טובים', evening:'ערב טוב', night:'לילה טוב', connected:'מחובר', offline:'לא מחובר', lights:'תאורה ותריסים', climate:'מיזוג', media:'מדיה', utilities:'מערכות', options:'עוד', rooms:'כל החדרים', loose:'תריסים ללא מיקום', off:'כבוי', on:'דולק', absent:'לא זמין', open:'פתח', stop:'עצור', close:'סגור', dismiss:'סגור חלונית', position:'אחוז פתיחה',adjustPosition:'גרור מעלה לפתיחה',adjustCurtain:'גרור לפתיחת הווילון',positionUnknown:'אחוז הפתיחה לא ידוע', details:'פרטים נוספים',holdHelp:'לחיצה קצרה להדלקה או לכיבוי, לחיצה ארוכה לפרטים נוספים', empty:'אין פקדים זמינים לחדר הזה.', tools:'שליטה בתצוגה', floor:'בחירת קומה', level:'עוצמה', scenes:'תרחישים', lightsOn:'אורות דולקים', shuttersOpen:'תריסים פתוחים', unplaced:'לא הוגדר מיקום על המפה', shade:'תריס', unknown:'מצב לא ידוע', states:{open:'פתוח',closed:'סגור',opening:'נפתח',closing:'נסגר'}, failed:'הפעולה לא הצליחה', allHome:'כל הבית', zoomIn:'הגדלה', zoomOut:'הקטנה', zoomControls:'אזורי תצוגה וזום'},
-  en: {home:'Home floorplan', morning:'Good morning', afternoon:'Good afternoon', evening:'Good evening', night:'Good night', connected:'Connected', offline:'Offline', lights:'Lights and shades', climate:'Climate', media:'Media', utilities:'Systems', options:'More', rooms:'All rooms', loose:'Unplaced shades', off:'Off', on:'On', absent:'Unavailable', open:'Open', stop:'Stop', close:'Close', dismiss:'Dismiss panel', position:'Open position',adjustPosition:'Slide up to open',adjustCurtain:'Slide to open curtain',positionUnknown:'Open position unavailable', details:'More details',holdHelp:'Short press to toggle; hold for more options', empty:'No controls are available for this room.', tools:'Display controls', floor:'Choose floor', level:'Brightness', scenes:'Scenes', lightsOn:'Lights on', shuttersOpen:'Shades open', unplaced:'No map position set', shade:'Shade', unknown:'Unknown state', states:{open:'Open',closed:'Closed',opening:'Opening',closing:'Closing'}, failed:'The action failed', allHome:'Full', zoomIn:'Zoom in', zoomOut:'Zoom out', zoomControls:'Zoom and zones'},
+  he: {home:'מפת הבית', morning:'בוקר טוב', afternoon:'צהריים טובים', evening:'ערב טוב', night:'לילה טוב', connected:'מחובר', offline:'לא מחובר', lights:'תאורה ותריסים', climate:'מיזוג', media:'מדיה', utilities:'מערכות', options:'עוד', rooms:'כל החדרים', loose:'תריסים ללא מיקום', off:'כבוי', on:'דולק', absent:'לא זמין', open:'פתח', stop:'עצור', close:'סגור', dismiss:'סגור חלונית', position:'אחוז פתיחה',adjustPosition:'גרור מעלה לפתיחה',adjustCurtain:'גרור לפתיחת הווילון',positionUnknown:'אחוז הפתיחה לא ידוע', details:'פרטים נוספים',holdHelp:'לחיצה קצרה להדלקה או לכיבוי, לחיצה ארוכה לפרטים נוספים', empty:'אין פקדים זמינים לחדר הזה.', tools:'שליטה בתצוגה', floor:'בחירת קומה', level:'עוצמה', scenes:'תרחישים', lightsOn:'אורות דולקים', shuttersOpen:'תריסים פתוחים', unplaced:'לא הוגדר מיקום על המפה', shade:'תריס', unknown:'מצב לא ידוע', states:{open:'פתוח',closed:'סגור',opening:'נפתח',closing:'נסגר'}, failed:'הפעולה לא הצליחה', allHome:'כל הבית', zoomIn:'הגדלה', zoomOut:'הקטנה', zoomControls:'אזורי תצוגה וזום', audioGroup:'קבוצת שמע', audioJoined:'מחובר', audioAdd:'הוסף', audioLeave:'נתק אזור זה', audioJoinTo:'הצטרף ל־', audioMore:'שליטה מלאה / עוצמה', audioChoose:'בחר קבוצת שמע', audioJoinedToast:(room,leader)=>`${room} צורף ל־${leader}`, audioLeftToast:room=>`${room} נותק מהקבוצה`},
+  en: {home:'Home floorplan', morning:'Good morning', afternoon:'Good afternoon', evening:'Good evening', night:'Good night', connected:'Connected', offline:'Offline', lights:'Lights and shades', climate:'Climate', media:'Media', utilities:'Systems', options:'More', rooms:'All rooms', loose:'Unplaced shades', off:'Off', on:'On', absent:'Unavailable', open:'Open', stop:'Stop', close:'Close', dismiss:'Dismiss panel', position:'Open position',adjustPosition:'Slide up to open',adjustCurtain:'Slide to open curtain',positionUnknown:'Open position unavailable', details:'More details',holdHelp:'Short press to toggle; hold for more options', empty:'No controls are available for this room.', tools:'Display controls', floor:'Choose floor', level:'Brightness', scenes:'Scenes', lightsOn:'Lights on', shuttersOpen:'Shades open', unplaced:'No map position set', shade:'Shade', unknown:'Unknown state', states:{open:'Open',closed:'Closed',opening:'Opening',closing:'Closing'}, failed:'The action failed', allHome:'Full', zoomIn:'Zoom in', zoomOut:'Zoom out', zoomControls:'Zoom and zones', audioGroup:'Audio group', audioJoined:'Connected', audioAdd:'Add', audioLeave:'Leave group', audioJoinTo:'Join ', audioMore:'More details', audioChoose:'Choose audio group', audioJoinedToast:(room,leader)=>`Joined ${room} to ${leader}`, audioLeftToast:room=>`Removed ${room} from group`},
 };
 const GENIE_QUICK_COPY={
  he:{title:'סצנות ותסריטים',more:'כל הפעולות',home:'חזרה לתפריט הבית',open:'פתוחים',openHint:'תריסים פתוחים לפחות חלקית, בכל הקומות'},
@@ -112,7 +113,7 @@ function genieDiagnostics(on,scope){
     slow(ms){if(ms>=250)record('Slow render '+Math.round(ms)+'ms');},
     dispose(){record('Map closed');},
     report(){
-      const ver=typeof GENIE_CARD_VERSION==='string'?GENIE_CARD_VERSION:'1.8.10';
+      const ver=typeof GENIE_CARD_VERSION==='string'?GENIE_CARD_VERSION:'1.9.0';
       return 'Genie FloorWish v'+ver+'\n'+(saved?'':'Memory only\n')+rows.slice().reverse().map(([t,event])=>{
         const date=new Date(t);
         return date.toLocaleString('en-GB',{hour12:false})+'  '+event;
@@ -152,6 +153,56 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     ? ['חיפוש שירים','שם שיר או אמן','חיפוש','מחפש…','לא נמצאו שירים','החיפוש נכשל. נסו שוב','לא ניתן לנגן את השיר','טוען שיר…']
     : ['Search songs','Song or artist','Search','Searching…','No songs found','Search failed. Try again','Could not play this song','Loading track…'];
   const glass='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg>';
+  const groupSvg='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+  function showNotice(msg){
+    const status=$('gc-status');if(!status)return;
+    status.textContent=msg;clearTimeout(noticeTimer);
+    noticeTimer=setTimeout(()=>{status.textContent='';},3500);
+  }
+  function computeAudioGroups(f){
+    const byKey=new Map(), playerColor=new Map(), playerGroup=new Map(), mediaRows=[];
+    f.placements.forEach((p,i)=>{
+      const x=state.placements?.[p.id];
+      if(!x||x.domain!=='media_player')return;
+      mediaRows.push({p,i,x});
+    });
+    const activeStatuses=['playing','paused','buffering','on'];
+    for(const {p,i,x} of mediaRows){
+      if(!state.online||!x.available)continue;
+      const members=Array.isArray(x.groupMembers)?x.groupMembers:[];
+      const isGrouped=members.length>1;
+      if(!x.canGroup&&!isGrouped)continue;
+      const isActive=activeStatuses.includes(x.rawState)||isGrouped;
+      if(!isActive)continue;
+      const gKey=isGrouped?(x.groupLeader||[...members].sort().join(',')):x.key;
+      let g=byKey.get(gKey);
+      if(!g){
+        const color=GENIE_AUDIO_COLORS[byKey.size%GENIE_AUDIO_COLORS.length];
+        g={key:gKey,leaderId:isGrouped?(x.groupLeader||members[0]):x.key,leaderPlacement:p,leaderIdx:i,color,members:new Set(isGrouped?members:[x.key]),memberRows:[]};
+        byKey.set(gKey,g);
+      }else{
+        if(isGrouped)for(const m of members)g.members.add(m);
+        else g.members.add(x.key);
+        if(x.key===g.leaderId){g.leaderPlacement=p;g.leaderIdx=i;}
+      }
+      g.memberRows.push({p,i,x});
+      playerColor.set(x.key,g.color);
+      playerGroup.set(x.key,g);
+    }
+    for(const g of byKey.values()){
+      for(const {p,i,x} of mediaRows){
+        if(g.members.has(x.key)&&!playerGroup.has(x.key)){
+          playerColor.set(x.key,g.color);
+          playerGroup.set(x.key,g);
+          g.memberRows.push({p,i,x});
+        }
+      }
+      const found=mediaRows.find(r=>r.x.key===g.leaderId);
+      if(found){g.leaderPlacement=found.p;g.leaderIdx=found.i;}
+    }
+    const groupableCount=mediaRows.filter(r=>r.x.canGroup).length;
+    return {groups:[...byKey.values()],playerColor,playerGroup,mediaRows,groupableCount};
+  }
   function openSearch(i,source){
     const p=current().placements[i],x=state.placements?.[p?.id];
     if(!state.online||!x?.available||!x.music?.searchable)return;
@@ -208,7 +259,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       }
     }
   }
-  function paintPlayer(f){
+  function paintPlayer(f,audio=computeAudioGroups(f)){
     const seen=new Set(), players=[];
     if(f.nowPlaying)f.placements.forEach((p,i)=>{
       const x=state.placements?.[p.id];
@@ -218,7 +269,15 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     });
     playerBox.hidden=!players.length;
     if(!players.length){progressRows=[];playerHTML='';playerBox.replaceChildren();return;}
-    const liveRows=players.filter(r=>r.ready&&['playing','buffering'].includes(r.m.status));
+    const liveAll=players.filter(r=>r.ready&&['playing','buffering'].includes(r.m.status));
+    // Collapse synced group members into one row (preferring the group leader) while preserving simultaneous independent streams.
+    const liveSeen=new Set(), liveRows=[];
+    for(const r of liveAll){
+      const g=audio.playerGroup.get(r.x.key), gk=g?g.key:r.x.key;
+      if(liveSeen.has(gk))continue;
+      const leaderRow=g?liveAll.find(o=>o.x.key===g.leaderId)||r:r;
+      liveSeen.add(gk);liveRows.push(leaderRow);
+    }
     const lastUsed=players.find(r=>r.ready&&r.p.id===recentPlayer.get(f.id));
     const rows=liveRows.length?liveRows:[lastUsed||players.find(r=>r.ready&&r.m.status==='paused')||players.find(r=>r.ready)||players[0]];
     recentPlayer.set(f.id,rows[0].p.id);
@@ -229,16 +288,20 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     playerBox.style.setProperty('--ny',f.nowPlaying[1]+'%');
     const toggle=button('',`class="np-size" data-np-size aria-label="${musicText[small?7:6]}" aria-expanded="${!small}"`,musicIcon(small?'more':'less'));
     const visible=small?rows.slice(0,1):rows;
-    const markup=toggle+visible.map(({p,i,m,ready})=>{
+    const markup=toggle+visible.map(({p,i,x,m,ready})=>{
       const playing=m.status==='playing',show=ready&&['playing','paused','buffering'].includes(m.status);
       const title=!ready?musicText[8]:show&&m.title?m.title:musicText[playing?0:1];
       const artist=show?m.artist:'';
-      const label=esc([p.name,title,artist].filter(Boolean).join(' · '));
+      const g=audio.playerGroup.get(x.key), color=g?.color||'', extraCount=g&&g.members.size>1?g.members.size-1:0;
+      const roomLabel=p.name+(extraCount?` (+${extraCount})`:'');
+      const label=esc([roomLabel,title,artist].filter(Boolean).join(' · '));
       const art=show&&m.art?'<img alt="" loading="lazy" src="'+esc(m.art)+'">':'';
       const control=(cmd,index,flag)=>button('',`aria-label="${musicText[index]} · ${esc(p.name)}" data-np="${cmd}" data-player="${i}" ${ready&&(m.flags&flag)?'':'disabled'}`,musicIcon(cmd));
-      const meta='<span class="np-art"><span>♫</span>'+art+'</span><span class="np-text"><bdi class="np-room">'+esc(p.name)+(show&&!playing&&m.status==='paused'?' · '+musicText[9]:'')+'</bdi><bdi class="np-track">'+esc(title)+'</bdi>'+(artist?'<bdi class="np-artist">'+esc(artist)+'</bdi>':'')+'</span>';
+      const dot=color?'<span class="np-dot" aria-hidden="true"></span>':'';
+      const meta='<span class="np-art"><span>♫</span>'+art+'</span><span class="np-text"><bdi class="np-room">'+dot+esc(roomLabel)+(show&&!playing&&m.status==='paused'?' · '+musicText[9]:'')+'</bdi><bdi class="np-track">'+esc(title)+'</bdi>'+(artist?'<bdi class="np-artist">'+esc(artist)+'</bdi>':'')+'</span>';
       const lens=m.searchable&&adapter.search?button('',`class="np-search" data-search-player="${i}" aria-label="${searchText[0]} · ${esc(p.name)}" aria-haspopup="dialog" ${ready?'':'disabled'}`,glass):'';
-      return '<div class="np-row">'+lens+button('',`class="np-info" data-placement="${i}" aria-label="${label}" ${ready?'':'disabled'}`,meta)+
+      const grp=x.canGroup&&audio.groupableCount>=2&&adapter.joinGroup?button('',`class="np-group" data-group-player="${i}" aria-label="${esc(c.audioGroup)} · ${esc(p.name)}" aria-haspopup="dialog" ${ready?'':'disabled'}`,groupSvg):'';
+      return '<div class="np-row'+(color?' has-group':'')+'"'+(color?` style="--gc-audio-color:${color}"`:'')+'>'+lens+grp+button('',`class="np-info" data-placement="${i}" aria-label="${label}" ${ready?'':'disabled'}`,meta)+
         (small?'':'<div class="np-actions">'+control('previous',2,16)+
         (playing?control('pause',4,1):control('play',3,16384))+control('next',5,32)+'</div>')+
         (show&&m.duration>0&&m.position!==null?'<span class="np-meter"><i data-meter="'+i+'"></i></span>':'')+'</div>';
@@ -424,6 +487,35 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
         ${button(he?'ביטול':'Cancel','id="gc-cancel-shortcut" data-dismiss')}
         ${button(he?'הפעל':'Run',`id="gc-run-shortcut" data-run-shortcut ${valid?'':'disabled'}`)}
       </div>`;
+    }else if(panel.kind==='audioGroup'){
+      const f=current(), audio=computeAudioGroups(f);
+      const clicked=f.placements[panel.placementIdx], clickedState=clicked&&state.placements?.[clicked.id];
+      const g=audio.groups.find(item=>item.leaderId===panel.leaderId)||audio.playerGroup.get(clickedState?.key);
+      const leaderId=g?.leaderId||panel.leaderId||clickedState?.key;
+      const leaderRow=audio.mediaRows.find(r=>r.x.key===leaderId)|| (clicked?{p:clicked,i:panel.placementIdx,x:clickedState}:null);
+      const leaderName=leaderRow?.p?.name||c.audioGroup, color=g?.color||GENIE_AUDIO_COLORS[0];
+      const memberSet=g?g.members:new Set(leaderId?[leaderId]:[]);
+      heading=leaderName;
+      const groupables=audio.mediaRows.filter(r=>r.x.canGroup&&r.x.available);
+      const chips=groupables.map(({p,x})=>{
+        const joined=memberSet.has(x.key), soleLast=joined&&memberSet.size<=1;
+        const badge=joined?c.audioJoined:c.audioAdd;
+        return button('',`class="gc-audio-chip${joined?' is-joined':''}" style="--gc-audio-color:${color}" data-audio-toggle="${esc(x.key)}" data-audio-leader="${esc(leaderId)}" data-audio-joined="${joined?'1':'0'}" data-audio-name="${esc(p.name)}" ${!state.online||soleLast?'disabled':''}`,`<bdi>${esc(p.name)}</bdi><span class="gc-audio-badge">${esc(badge)}</span>`);
+      }).join('');
+      const canLeave=clickedState?.key&&memberSet.has(clickedState.key)&&memberSet.size>1;
+      const moreIdx=leaderRow?leaderRow.i:panel.placementIdx;
+      html=`<p class="gc-audio-head" style="--gc-audio-color:${color}"><span class="gc-audio-dot" aria-hidden="true"></span><span>${esc(c.audioGroup)}</span></p>`
+        +`<div class="gc-audio-chips">${chips}</div>`
+        +`<div class="gc-audio-footer">${canLeave?button(c.audioLeave,`data-audio-leave="${esc(clickedState.key)}" data-audio-name="${esc(clicked.name)}"`):''}${button(c.audioMore,`data-audio-more="${moreIdx}"`)}</div>`;
+    }else if(panel.kind==='audioChoose'){
+      const f=current(), audio=computeAudioGroups(f);
+      const target=f.placements[panel.placementIdx], targetState=target&&state.placements?.[target.id];
+      const activeStreams=audio.groups.filter(g=>g.memberRows.some(r=>['playing','buffering','paused'].includes(r.x.rawState)));
+      heading=target?.name||c.audioChoose;
+      html=`<p class="gc-hint">${esc(c.audioChoose)}</p><div class="gc-audio-chips">`
+        +activeStreams.map(g=>button('',`class="gc-audio-chip is-joined" style="--gc-audio-color:${g.color}" data-audio-join-leader="${esc(g.leaderId)}" data-audio-join-member="${esc(targetState?.key||'')}" data-audio-leader-name="${esc(g.leaderPlacement.name)}" data-audio-name="${esc(target?.name||'')}"`,
+          `<bdi>${esc(c.audioJoinTo+g.leaderPlacement.name)}</bdi><span class="gc-audio-badge">${g.members.size}</span>`)).join('')
+        +`</div><div class="gc-audio-footer">${button(c.audioMore,`data-audio-more="${panel.placementIdx}"`)}</div>`;
     }else if(panel.kind==='shortcuts'){
       heading=qc.title;html=`<div class="gc-rows gc-shortcut-list">${(state.scenes?.[current().id]||[]).map(shortcutButton).join('')}</div>`;
     }else if(panel.kind==='menu'){
@@ -458,21 +550,23 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     $('gc-dialog-label').textContent=heading;
     if(panelMarkup!==html){panelMarkup=html;content.innerHTML=html;if(previous&&$(previous))$(previous).focus({preventScroll:true});}
   }
-  function markerItems(f){
+  function markerItems(f,audio=computeAudioGroups(f)){
     const items=[];
     const pushPlacement=(p,i)=>{
       const x=state.placements?.[p.id];if(!x)return;
       const canUse=state.online&&x.available, fan=fanOn(x), tapLight=['light','switch','fan'].includes(x.domain);
+      const tapMedia=category==='media'&&x.domain==='media_player'&&x.canGroup&&Boolean(adapter.joinGroup);
+      const audioColor=x.domain==='media_player'?(audio.playerColor.get(x.key)||''):'';
       const visual=powered(x,x.active)||(canUse&&['binary_sensor','cover'].includes(x.domain)&&x.on?'is-open':'');
       items.push({
-        id:`p:${i}:${p.icon}:${tapLight?1:0}`,
-        cls:`gc-marker ${visual}${fanClass(fan,p.icon)}`,
-        pos:point(p.x,p.y), name:p.name, title:x.advanced?nameHint(p.name):p.name,
+        id:`p:${i}:${p.icon}:${tapLight?1:0}:${tapMedia?1:0}`,
+        cls:`gc-marker ${visual}${audioColor?' has-audio-group':''}${fanClass(fan,p.icon)}`,
+        pos:point(p.x,p.y), audioColor, name:p.name, title:x.advanced?nameHint(p.name):p.name,
         glyph:p.icon, fan, open:null, key:null, placement:String(i),
-        tapLight, pressed:tapLight?String(canUse&&x.on===true):null,
-        ariaDisabled:null, disabled:!canUse,
-        hasPopup:tapLight&&Boolean(x.advanced),
-        keyShortcuts:tapLight&&x.advanced?'Shift+F10 Alt+Enter':null,
+        tapLight, tapMedia, pressed:tapLight?String(canUse&&x.on===true):null,
+        ariaDisabled:tapMedia?String(!canUse):null, disabled:tapMedia?false:!canUse,
+        hasPopup:(tapLight&&Boolean(x.advanced))||tapMedia,
+        keyShortcuts:(tapLight&&x.advanced)||tapMedia?'Shift+F10 Alt+Enter':null,
       });
     };
     if(category!=='lights'){
@@ -520,11 +614,13 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     return items;
   }
   function renderMarkerHTML(m){
+    const style=m.audioColor?`${m.pos};--gc-audio-color:${m.audioColor}`:m.pos;
     const attrs=[
       `class="${m.cls}"`,
-      `style="${m.pos}"`,
+      `style="${style}"`,
       m.open?`data-open="${m.open}" data-key="${m.key}"`:`data-placement="${m.placement}"`,
       m.tapLight?'data-tap-light':'',
+      m.tapMedia?'data-tap-media':'',
       m.pressed!==null?`aria-pressed="${m.pressed}"`:'',
       m.ariaDisabled!==null?`aria-disabled="${m.ariaDisabled}"`:'',
       `aria-label="${esc(m.name)}"`,
@@ -535,8 +631,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     ].filter(Boolean).join(' ');
     return button(m.name,attrs,markerGlyph(m.glyph,m.fan));
   }
-  function patchMarkers(f){
-    const items=markerItems(f), box=$('gc-targets');
+  function patchMarkers(f,audio){
+    const items=markerItems(f,audio), box=$('gc-targets');
     const structKey=`${f.id}|${category}|${items.map(m=>m.id).join(',')}`;
     if(structKey!==markerStructureKey||box.children.length!==items.length){
       markerStructureKey=structKey;
@@ -548,6 +644,9 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       if(el.className!==m.cls)el.className=m.cls;
       if(el.title!==m.title)el.title=m.title;
       if(el.disabled!==m.disabled)el.disabled=m.disabled;
+      const curColor=el.style.getPropertyValue('--gc-audio-color');
+      if(m.audioColor){if(curColor!==m.audioColor)el.style.setProperty('--gc-audio-color',m.audioColor);}
+      else if(curColor)el.style.removeProperty('--gc-audio-color');
       if(m.pressed!==null&&el.getAttribute('aria-pressed')!==m.pressed)el.setAttribute('aria-pressed',m.pressed);
       if(m.ariaDisabled!==null&&el.getAttribute('aria-disabled')!==m.ariaDisabled)el.setAttribute('aria-disabled',m.ariaDisabled);
       if(m.hasPopup){if(el.getAttribute('aria-haspopup')!=='dialog')el.setAttribute('aria-haspopup','dialog');}
@@ -607,8 +706,9 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     if(effectMarkup!==effects){effectMarkup=effects;$('gc-effects').innerHTML=effects;}
     patchShutters(f);
     // Patch markers in place so state updates never destroy buttons or blink zoomed layers.
-    const targetsChanged=patchMarkers(f);
-    paintPlayer(f);
+    const audio=computeAudioGroups(f);
+    const targetsChanged=patchMarkers(f,audio);
+    paintPlayer(f,audio);
     const footer=$('gc-bottom'), scenes=state.scenes?.[f.id]||[];footer.hidden=!scenes.length;footer.ariaLabel=qc.title;
     const footerChanged=lastFooterHidden!==footer.hidden;lastFooterHidden=footer.hidden;
     footer.dataset.count=scenes.length;
@@ -658,8 +758,29 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     refreshTarget();
     action(async()=>{try{await adapter.cover(id,a,v);}catch(error){rollback();throw error;}});
   }
-  const lightPressTarget=e=>e.composedPath().find(n=>n?.matches?.('button[data-tap-light]'));
+  const lightPressTarget=e=>e.composedPath().find(n=>n?.matches?.('button[data-tap-light],button[data-tap-media]'));
+  function mediaTapGesture(b,held){
+    const i=+b.dataset.placement, f=current(), p=f.placements[i], x=state.placements?.[p?.id];
+    if(!p||!state.online||!x?.available)return;
+    if(held){action(()=>adapter.placement(p,'advanced'));return;}
+    const audio=computeAudioGroups(f);
+    const myGroup=audio.playerGroup.get(x.key);
+    const activeStreams=audio.groups.filter(g=>g.memberRows.some(r=>['playing','buffering','paused'].includes(r.x.rawState)));
+    if(myGroup&&(myGroup.members.size>1||['playing','buffering','paused'].includes(x.rawState))){
+      open({kind:'audioGroup',leaderId:myGroup.leaderId,placementIdx:i},b);return;
+    }
+    if(activeStreams.length===1){
+      const target=activeStreams[0];
+      action(async()=>{await adapter.joinGroup(target.leaderId,x.key);showNotice(c.audioJoinedToast(p.name,target.leaderPlacement.name));});
+      return;
+    }
+    if(activeStreams.length>=2){
+      open({kind:'audioChoose',placementIdx:i},b);return;
+    }
+    action(()=>adapter.placement(p,'advanced'));
+  }
   function lightGesture(b,held){
+    if(b.dataset.tapMedia!==undefined){mediaTapGesture(b,held);return;}
     if(b.dataset.placement!==undefined){const p=current().placements[+b.dataset.placement],s=state.placements?.[p?.id];if(state.online&&s?.available&&(!held||s.advanced))action(()=>adapter.placement(p,held?'advanced':'toggle'));return;}
     const i=+b.dataset.key,r=current().rooms[i],s=state.rooms?.[r?.id];
     if(held){if(advanced(s))open({kind:'room',index:i},b);}else if(r&&state.online&&s?.available)action(()=>adapter.light(r,'toggle'));
@@ -741,6 +862,41 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     if(d.zone!==undefined){zoomToZone(d.zone,true);return;}
     if(d.zoom!==undefined){stepZoom(d.zoom);return;}
     if(d.searchPlayer!==undefined){openSearch(+d.searchPlayer,b);return;}
+    if(d.groupPlayer!==undefined){
+      const idx=+d.groupPlayer, f=current(), p=f.placements[idx], x=state.placements?.[p?.id];
+      if(p&&state.online&&x?.available){
+        const g=computeAudioGroups(f).playerGroup.get(x.key);
+        open({kind:'audioGroup',leaderId:g?.leaderId||x.key,placementIdx:idx},b);
+      }
+      return;
+    }
+    if(d.audioToggle!==undefined&&adapter.joinGroup&&adapter.unjoinGroup){
+      const member=d.audioToggle, leader=d.audioLeader, joined=d.audioJoined==='1', roomName=d.audioName||'';
+      if(joined){action(async()=>{await adapter.unjoinGroup(member);showNotice(c.audioLeftToast(roomName));});}
+      else{
+        const leaderName=computeAudioGroups(current()).mediaRows.find(r=>r.x.key===leader)?.p?.name||'';
+        action(async()=>{await adapter.joinGroup(leader,member);showNotice(c.audioJoinedToast(roomName,leaderName));});
+      }
+      return;
+    }
+    if(d.audioLeave!==undefined&&adapter.unjoinGroup){
+      const member=d.audioLeave, roomName=d.audioName||'';
+      dialog.close();
+      action(async()=>{await adapter.unjoinGroup(member);showNotice(c.audioLeftToast(roomName));});
+      return;
+    }
+    if(d.audioJoinLeader!==undefined&&adapter.joinGroup){
+      const leader=d.audioJoinLeader, member=d.audioJoinMember, roomName=d.audioName||'', leaderName=d.audioLeaderName||'';
+      dialog.close();
+      action(async()=>{await adapter.joinGroup(leader,member);showNotice(c.audioJoinedToast(roomName,leaderName));});
+      return;
+    }
+    if(d.audioMore!==undefined){
+      const p=current().placements[+d.audioMore];
+      dialog.close();
+      if(p)action(()=>adapter.placement(p,'advanced'));
+      return;
+    }
     if(d.song!==undefined&&panel?.kind==='search'){chooseSong(panel,+d.song);return;}
     if(d.npSize!==undefined){
       minimized.set(current().id,!playerBox.classList.contains('mini'));paintPlayer(current());
@@ -752,7 +908,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       return;
     }
     if(d.floor!==undefined)selectFloor(+d.floor);
-    else if(d.tapLight!==undefined){
+    else if(d.tapLight!==undefined||d.tapMedia!==undefined){
       if(e.detail>0)return; // Pointer release already handled; click is the keyboard/AT path.
       lightGesture(b,false);
     }

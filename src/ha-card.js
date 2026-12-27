@@ -167,12 +167,12 @@ class GenieFloorplan extends HTMLElement {
   }
   _watchSnapshot(v){
     const a=v?.attributes;
-    return {ref:v,s:v?.state,u:v?.last_updated,b:a?.brightness,r:a?.rgb_color,p:a?.current_position,f:a?.supported_features,m:a?.supported_color_modes,n:a?.friendly_name,t:a?.media_title,mp:a?.media_position};
+    return {ref:v,s:v?.state,u:v?.last_updated,b:a?.brightness,r:a?.rgb_color,p:a?.current_position,f:a?.supported_features,m:a?.supported_color_modes,n:a?.friendly_name,t:a?.media_title,mp:a?.media_position,gm:a?.group_members,ml:a?.matrix_leader};
   }
   _watchSame(p,v){
     if(!p||v!==p.ref)return false;
     const a=v?.attributes;
-    return v?.state===p.s&&v?.last_updated===p.u&&a?.brightness===p.b&&a?.rgb_color===p.r&&a?.current_position===p.p&&a?.supported_features===p.f&&a?.supported_color_modes===p.m&&a?.friendly_name===p.n&&a?.media_title===p.t&&a?.media_position===p.mp;
+    return v?.state===p.s&&v?.last_updated===p.u&&a?.brightness===p.b&&a?.rgb_color===p.r&&a?.current_position===p.p&&a?.supported_features===p.f&&a?.supported_color_modes===p.m&&a?.friendly_name===p.n&&a?.media_title===p.t&&a?.media_position===p.mp&&a?.group_members===p.gm&&a?.matrix_leader===p.ml;
   }
   _mount(payload){
     const scene=parseScene(payload?.scene,payload?.assets), bindings=payload?.bindings;
@@ -183,6 +183,7 @@ class GenieFloorplan extends HTMLElement {
     this.shadowRoot.innerHTML=GENIE_COMPACT_STYLES+genieCardLayout;
     this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,displayScope:this._synthetic?['genie-fictional','demo']: [this._session?.user,this._config.home],adapter:{
       search:(p,key,q)=>this._searchSongs(p,key,q),playSong:(p,key,item)=>this._playSong(p,key,item),
+      joinGroup:(leaderId,memberId)=>this._joinAudio(leaderId,memberId),unjoinGroup:memberId=>this._unjoinAudio(memberId),
       light:(r,a,v)=>this._act(r,a,v), cover:(id,a,v)=>this._actCover(id,a,v), device:(r,i)=>this._device(r,i), placement:(p,a)=>this._actPlacement(p,a), scene:(f,i)=>this._quick(f,i),
       home:this._synthetic||!this._hass?.panels?null:()=>this.ownerDocument.defaultView.location.assign(genieHomeURL(this._config.homePath,this.ownerDocument.defaultView.location.origin))
     }});
@@ -256,12 +257,43 @@ class GenieFloorplan extends HTMLElement {
     return this._hass.callService('media_player','play_media',{entity_id,
       media_content_type:item.media_content_type,media_content_id:item.media_content_id});
   }
-  _nowPlaying(v){
+  _placedMediaIds(){
+    const values=this._bindings?.placements;
+    return new Set(isRecord(values)?Object.values(values).filter(id=>entityDomain(id)==='media_player'):[]);
+  }
+  _audioGroupMeta(id,v){
+    const a=v?.attributes||{};
+    const canGroup=Boolean(Number(a.supported_features)&524288); // MediaPlayerEntityFeature.GROUPING
+    const groupMembers=Array.isArray(a.group_members)?a.group_members.filter(x=>typeof x==='string'&&entityDomain(x)==='media_player'):[];
+    const groupLeader=groupMembers.length>0?groupMembers[0]
+      :(typeof a.matrix_leader==='string'&&entityDomain(a.matrix_leader)==='media_player'?a.matrix_leader
+        :(['playing','paused','buffering','on'].includes(v?.state)?id:null));
+    return {canGroup,groupMembers,groupLeader};
+  }
+  _joinAudio(leaderId,memberId){
+    if(!this._canAct()||leaderId===memberId)return;
+    const allowed=this._placedMediaIds();
+    if(!allowed.has(leaderId)||!allowed.has(memberId))return;
+    const leader=this._entity(leaderId), member=this._entity(memberId);
+    if(!live(leader)||!live(member))return;
+    if(!(Number(leader.attributes?.supported_features)&524288)||!(Number(member.attributes?.supported_features)&524288))return;
+    return this._hass.callService('media_player','join',{entity_id:leaderId,group_members:[memberId]});
+  }
+  _unjoinAudio(memberId){
+    if(!this._canAct())return;
+    const allowed=this._placedMediaIds();
+    if(!allowed.has(memberId))return;
+    const member=this._entity(memberId);
+    if(!live(member)||!(Number(member.attributes?.supported_features)&524288))return;
+    return this._hass.callService('media_player','unjoin',{entity_id:memberId});
+  }
+  _nowPlaying(v,id){
     const a=v?.attributes||{},text=x=>typeof x==='string'?x.slice(0,180):'';
     const url=a.entity_picture;
     const art=typeof url==='string'&&/^\/api\/(media_player_proxy|image_proxy|image|media_source_proxy)\//.test(url)?url:'';
     return {status:v?.state,title:text(a.media_title),artist:text(a.media_artist),art,
       searchable:Boolean(Number(a.supported_features)&4194304), // MediaPlayerEntityFeature.SEARCH_MEDIA
+      ...this._audioGroupMeta(id,v),
       flags:Number(a.supported_features)||0,duration:Number(a.media_duration)||0,
       position:Number.isFinite(a.media_position)?Math.max(0,a.media_position):null,
       updated:Date.parse(a.media_position_updated_at)||0};
@@ -313,7 +345,7 @@ class GenieFloorplan extends HTMLElement {
       }
       unplaced[f.id]=[...coverIDs].filter(id=>id&&!positioned.has(id)).map(id=>this._coverState(id));
       for(const s of f.shutters){const id=this._shutterID(s);if(id)shutters[s.id]=this._coverState(id);}
-      for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),...(f.nowPlaying&&d==='media_player'?{music:this._nowPlaying(v)}:{}),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:d==='cover'?['open','opening'].includes(v?.state):v?.state==='on'};}
+      for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),...(d==='media_player'?{rawState:v?.state,...this._audioGroupMeta(id,v)}:{}),...(f.nowPlaying&&d==='media_player'?{music:this._nowPlaying(v,id)}:{}),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:d==='cover'?['open','opening'].includes(v?.state):v?.state==='on'};}
       scenes[f.id]=this._scenes(f).map(({id,name,icon})=>{const v=this._entity(id), formatted=this._format(id,v);return {...formatted,key:id,name:name||formatted.name,icon,available:quickReady(id,v)}});
     }
     const isNight=this._hass?.states?.['sun.sun']?.state==='below_horizon';

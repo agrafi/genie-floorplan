@@ -33,11 +33,14 @@ const baseFixture = JSON.parse(
       const fixture = structuredClone(base);
       fixture.scene.floors[0].nightImage = 'floor-main-night';
       fixture.assets['floor-main-night'] = nightDataUrl;
+      fixture.scene.floors[0].nowPlaying = [50, 18];
       fixture.scene.floors[0].placements = [
         { id: 'lamp-1', name: 'Floor Lamp', x: 20, y: 80, effect: [20, 80], kind: 'light', icon: 'light' },
         { id: 'ac-1', name: 'Salon AC', x: 40, y: 80, effect: [40, 80], kind: 'device', icon: 'climate', category: 'climate' },
-        { id: 'tv-1', name: 'Salon TV', x: 60, y: 80, effect: [60, 80], kind: 'device', icon: 'media', category: 'media' },
+        { id: 'tv-1', name: 'Salon Audio', x: 60, y: 80, effect: [60, 80], kind: 'device', icon: 'media', category: 'media' },
         { id: 'gate-1', name: 'Parking Gate', x: 80, y: 80, effect: [80, 80], kind: 'device', icon: 'shade', category: 'utilities' },
+        { id: 'sp-kitchen', name: 'Kitchen Audio', x: 25, y: 55, effect: [25, 55], kind: 'device', icon: 'media', category: 'media' },
+        { id: 'sp-balcony', name: 'Balcony Audio', x: 75, y: 55, effect: [75, 55], kind: 'device', icon: 'media', category: 'media' },
       ];
       fixture.scene.floors[0].shutters = [
         { id: 'sh-curtain', name: 'וילון סלון', x: 30, y: 20, width: 14, height: 4, icon: 'curtain' },
@@ -62,6 +65,8 @@ const baseFixture = JSON.parse(
           'ac-1': 'climate.salon_ac',
           'tv-1': 'media_player.salon_tv',
           'gate-1': 'cover.parking_gate',
+          'sp-kitchen': 'media_player.kitchen_audio',
+          'sp-balcony': 'media_player.balcony_audio',
         },
       };
       const states = {
@@ -75,7 +80,9 @@ const baseFixture = JSON.parse(
         'cover.kitchen_blind': { state: 'open', attributes: { current_position: 40, supported_features: 15 } },
         'light.lamp_1': { state: 'on', attributes: { friendly_name: 'Floor Lamp' } },
         'climate.salon_ac': { state: 'cool', attributes: { friendly_name: 'Salon AC' } },
-        'media_player.salon_tv': { state: 'playing', attributes: { friendly_name: 'Salon TV' } },
+        'media_player.salon_tv': { state: 'playing', attributes: { friendly_name: 'Salon Audio', media_title: 'Track A', supported_features: 524288 | 16433, group_members: ['media_player.salon_tv', 'media_player.kitchen_audio'] } },
+        'media_player.kitchen_audio': { state: 'playing', attributes: { friendly_name: 'Kitchen Audio', media_title: 'Track A', supported_features: 524288 | 16433, group_members: ['media_player.salon_tv', 'media_player.kitchen_audio'] } },
+        'media_player.balcony_audio': { state: 'idle', attributes: { friendly_name: 'Balcony Audio', supported_features: 524288 | 16433, group_members: [] } },
         'cover.parking_gate': { state: 'open', attributes: { friendly_name: 'Parking Gate' } },
       };
 
@@ -153,22 +160,85 @@ const baseFixture = JSON.parse(
       await q('#gc-categories button').allTextContents(),
       ['תאורה ותריסים', 'מיזוג', 'מדיה', 'מערכות'],
     );
-    // In lights category: only untagged lamp-1 placement (index 0) is shown
-    A.equal(await q('[data-placement="0"]').count(), 1);
-    A.equal(await q('[data-placement="1"]').count(), 0);
-    A.equal(await q('[data-placement="2"]').count(), 0);
-    A.equal(await q('[data-placement="3"]').count(), 0);
+    // In lights category: only untagged lamp-1 placement (index 0) is shown on map
+    A.equal(await q('#gc-targets [data-placement="0"]').count(), 1);
+    A.equal(await q('#gc-targets [data-placement="1"]').count(), 0);
+    A.equal(await q('#gc-targets [data-placement="2"]').count(), 0);
+    A.equal(await q('#gc-targets [data-placement="3"]').count(), 0);
 
     // Switch to climate: ac-1 (index 1) shown, lighting masks remain visible
     await q('#gc-categories [data-category="climate"]').click();
-    A.equal(await q('[data-placement="1"]').count(), 1);
-    A.equal(await q('[data-placement="0"]').count(), 0);
+    A.equal(await q('#gc-targets [data-placement="1"]').count(), 1);
+    A.equal(await q('#gc-targets [data-placement="0"]').count(), 0);
     A.equal(await q('[data-room-mask="lounge"]').count(), 1);
 
-    // Switch to media: tv-1 (index 2) shown
+    // Switch to media: tv-1 (index 2), kitchen (index 4), balcony (index 5) shown with color-coded audio grouping
     await q('#gc-categories [data-category="media"]').click();
-    A.equal(await q('[data-placement="2"]').count(), 1);
-    A.equal(await q('[data-placement="1"]').count(), 0);
+    A.equal(await q('#gc-targets [data-placement="2"]').count(), 1);
+    A.equal(await q('#gc-targets [data-placement="4"]').count(), 1);
+    A.equal(await q('#gc-targets [data-placement="5"]').count(), 1);
+    A.equal(await q('#gc-targets [data-placement="1"]').count(), 0);
+    // Synced group members share the exact same color; idle room is uncolored
+    const colors1 = await p.evaluate(() => {
+      const sr = document.querySelector('genie-floorplan').shadowRoot;
+      const g = idx => {
+        const el = sr.querySelector(`#gc-targets [data-placement="${idx}"]`);
+        return { grouped: el.classList.contains('has-audio-group'), color: el.style.getPropertyValue('--gc-audio-color') };
+      };
+      return { salon: g(2), kitchen: g(4), balcony: g(5) };
+    });
+    A(colors1.salon.grouped && colors1.kitchen.grouped);
+    A.equal(colors1.salon.color, colors1.kitchen.color);
+    A.equal(colors1.balcony.grouped, false);
+    A.equal(colors1.balcony.color, '');
+
+    // 1-tap join on idle balcony_audio when 1 active stream exists => immediate media_player.join
+    await p.evaluate(() => { t.calls.length = 0; });
+    await q('#gc-targets [data-placement="5"]').click();
+    A.deepEqual(await p.evaluate(() => t.calls), [
+      ['media_player', 'join', { entity_id: 'media_player.salon_tv', group_members: ['media_player.balcony_audio'] }],
+    ]);
+
+    // Second simultaneous stream gets a distinct group color AND updates in-place (same DOM button node!)
+    const colorUpdate = await p.evaluate(() => {
+      const sr = document.querySelector('genie-floorplan').shadowRoot;
+      const beforeBalcony = sr.querySelector('#gc-targets [data-placement="5"]');
+      t.h.states['media_player.balcony_audio'] = {
+        state: 'playing',
+        attributes: { friendly_name: 'Balcony Audio', media_title: 'Track B', supported_features: 524288 | 16433, group_members: ['media_player.balcony_audio'] },
+      };
+      t.refresh();
+      const afterBalcony = sr.querySelector('#gc-targets [data-placement="5"]');
+      return {
+        sameNode: beforeBalcony === afterBalcony,
+        grouped: afterBalcony.classList.contains('has-audio-group'),
+        salonColor: sr.querySelector('#gc-targets [data-placement="2"]').style.getPropertyValue('--gc-audio-color'),
+        balconyColor: afterBalcony.style.getPropertyValue('--gc-audio-color'),
+      };
+    });
+    A(colorUpdate.sameNode);
+    A(colorUpdate.grouped);
+    A.notEqual(colorUpdate.balconyColor, '');
+    A.notEqual(colorUpdate.balconyColor, colorUpdate.salonColor);
+
+    // Now Playing 👥 group button opens audioGroup checklist and toggles join/unjoin
+    await p.evaluate(() => {
+      t.calls.length = 0;
+      t.h.states['media_player.balcony_audio'] = {
+        state: 'idle',
+        attributes: { friendly_name: 'Balcony Audio', supported_features: 524288 | 16433, group_members: [] },
+      };
+      t.refresh();
+    });
+    await q('#gc-player [data-group-player]').first().click();
+    A.equal(await q('#gc-dialog [data-audio-toggle]').count(), 3);
+    // Tap joined Kitchen Audio chip => unjoin
+    await q('#gc-dialog [data-audio-toggle="media_player.kitchen_audio"]').click();
+    A.deepEqual(await p.evaluate(() => t.calls.at(-1)), ['media_player', 'unjoin', { entity_id: 'media_player.kitchen_audio' }]);
+    // Tap unjoined Balcony Audio chip => join
+    await q('#gc-dialog [data-audio-toggle="media_player.balcony_audio"]').click();
+    A.deepEqual(await p.evaluate(() => t.calls.at(-1)), ['media_player', 'join', { entity_id: 'media_player.salon_tv', group_members: ['media_player.balcony_audio'] }]);
+    await q('#gc-dismiss').click();
 
     // Switch to utilities: gate-1 (index 3, cover.*) shown with is-open, click triggers hass-more-info
     await q('#gc-categories [data-category="utilities"]').click();
@@ -236,7 +306,7 @@ const baseFixture = JSON.parse(
     A(/^\d+px$/.test(planeDims.w) && /^\d+px$/.test(planeDims.h));
     await q('#gc-more').click();
     await q('[data-open="diagnostics"]').click();
-    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.8.10\n'));
+    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.0\n'));
     await q('#gc-dismiss').click();
 
     A.deepEqual(errors, []);
