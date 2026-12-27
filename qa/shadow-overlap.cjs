@@ -56,7 +56,7 @@ const update=(p,a,b)=>p.evaluate(([a,b])=>setPair(a,b),[a,b]);
   await update(p,'on','off');if(width>400)await watch(p,'genie-floorplan-editor',expected('on','off'));A.deepEqual(await sample(editor),expected('on','off'));
   await update(p,'off','on'); // same crossing stays bright during the whole handoff
   A.equal((await sample(editor)).cross,0);
-  if(width>400){await p.waitForFunction(()=>{const c=fixture.e.shadowRoot.querySelector('[data-genie-dim]').getContext('2d'),a=c.getImageData(215,87,1,1).data[3];return a>0&&a<128&&c.getImageData(240,145,1,1).data[3]===0;});await watch(p,'genie-floorplan-editor',expected('off','on'));}
+  if(width>400){await p.waitForFunction(()=>{const el=fixture.e.shadowRoot.querySelector('[data-genie-dim]'),c=el.getContext('2d'),a=Math.round(c.getImageData(215,87,1,1).data[3]*parseFloat(getComputedStyle(el).opacity));return a>0&&a<128&&c.getImageData(240,145,1,1).data[3]===0;});await watch(p,'genie-floorplan-editor',expected('off','on'));}
   A.deepEqual(await sample(editor),expected('off','on'));
   if(!wk)await p.screenshot({path:path.join(shots,`rectangles-editor-${width}.png`)});
   A.deepEqual(await p.evaluate(()=>fixture.calls),[]);

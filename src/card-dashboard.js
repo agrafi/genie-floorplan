@@ -1,4 +1,5 @@
 // Compact Home Assistant card. The editor and legacy offline walkthrough keep their own presentation.
+const GENIE_CARD_VERSION = '1.8.10';
 const GENIE_CARD_COPY = {
   he: {home:'מפת הבית', morning:'בוקר טוב', afternoon:'צהריים טובים', evening:'ערב טוב', night:'לילה טוב', connected:'מחובר', offline:'לא מחובר', lights:'תאורה ותריסים', climate:'מיזוג', media:'מדיה', utilities:'מערכות', options:'עוד', rooms:'כל החדרים', loose:'תריסים ללא מיקום', off:'כבוי', on:'דולק', absent:'לא זמין', open:'פתח', stop:'עצור', close:'סגור', dismiss:'סגור חלונית', position:'אחוז פתיחה',adjustPosition:'גרור מעלה לפתיחה',adjustCurtain:'גרור לפתיחת הווילון',positionUnknown:'אחוז הפתיחה לא ידוע', details:'פרטים נוספים',holdHelp:'לחיצה קצרה להדלקה או לכיבוי, לחיצה ארוכה לפרטים נוספים', empty:'אין פקדים זמינים לחדר הזה.', tools:'שליטה בתצוגה', floor:'בחירת קומה', level:'עוצמה', scenes:'תרחישים', lightsOn:'אורות דולקים', shuttersOpen:'תריסים פתוחים', unplaced:'לא הוגדר מיקום על המפה', shade:'תריס', unknown:'מצב לא ידוע', states:{open:'פתוח',closed:'סגור',opening:'נפתח',closing:'נסגר'}, failed:'הפעולה לא הצליחה', allHome:'כל הבית', zoomIn:'הגדלה', zoomOut:'הקטנה', zoomControls:'אזורי תצוגה וזום'},
   en: {home:'Home floorplan', morning:'Good morning', afternoon:'Good afternoon', evening:'Good evening', night:'Good night', connected:'Connected', offline:'Offline', lights:'Lights and shades', climate:'Climate', media:'Media', utilities:'Systems', options:'More', rooms:'All rooms', loose:'Unplaced shades', off:'Off', on:'On', absent:'Unavailable', open:'Open', stop:'Stop', close:'Close', dismiss:'Dismiss panel', position:'Open position',adjustPosition:'Slide up to open',adjustCurtain:'Slide to open curtain',positionUnknown:'Open position unavailable', details:'More details',holdHelp:'Short press to toggle; hold for more options', empty:'No controls are available for this room.', tools:'Display controls', floor:'Choose floor', level:'Brightness', scenes:'Scenes', lightsOn:'Lights on', shuttersOpen:'Shades open', unplaced:'No map position set', shade:'Shade', unknown:'Unknown state', states:{open:'Open',closed:'Closed',opening:'Opening',closing:'Closing'}, failed:'The action failed', allHome:'Full', zoomIn:'Zoom in', zoomOut:'Zoom out', zoomControls:'Zoom and zones'},
@@ -111,7 +112,8 @@ function genieDiagnostics(on,scope){
     slow(ms){if(ms>=250)record('Slow render '+Math.round(ms)+'ms');},
     dispose(){record('Map closed');},
     report(){
-      return (saved?'':'Memory only\n')+rows.slice().reverse().map(([t,event])=>{
+      const ver=typeof GENIE_CARD_VERSION==='string'?GENIE_CARD_VERSION:'1.8.10';
+      return 'Genie FloorWish v'+ver+'\n'+(saved?'':'Memory only\n')+rows.slice().reverse().map(([t,event])=>{
         const date=new Date(t);
         return date.toLocaleString('en-GB',{hour12:false})+'  '+event;
       }).join('\n');
@@ -331,8 +333,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     const nearBottom=bottomHeight>0&&candidates.some(([,y])=>rawY+y/100*rawHeight+22>rect.height-bottomHeight);
     const topInset=nearTop?topHeight+22:0,bottomInset=nearBottom?bottomHeight+22:0;
     const w=Math.min(rect.width,Math.max(0,rect.height-topInset-bottomInset)*ratio), shift=(topInset-bottomInset)/2;
-    baseW=w;baseH=w/ratio;baseShift=shift;baseTopInset=topInset;baseBottomInset=bottomInset;
-    plane.style.width=`${w}px`;plane.style.height=`${baseH}px`;
+    baseW=Math.round(w);baseH=Math.round(w/ratio);baseShift=Math.round(shift);baseTopInset=topInset;baseBottomInset=bottomInset;
+    plane.style.width=`${baseW}px`;plane.style.height=`${baseH}px`;
     stage.style.setProperty('--gc-zones-bottom',`${bottomHeight+10}px`);
     if(zoom.zone&&zoom.zone!=='all')zoomToZone(zoom.zone,false);else applyZoom(false);
     playerBox.classList.toggle("np-narrow",w<840);

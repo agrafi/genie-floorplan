@@ -231,6 +231,14 @@ const baseFixture = JSON.parse(
     A.equal(await q('.gc-cover-drape').count(), 0);
     await q('#gc-dismiss').click();
 
+    // Verify integer plane dimensions & diagnostics version stamp
+    const planeDims = await q('#gc-plane').evaluate(n => ({ w: n.style.width, h: n.style.height }));
+    A(/^\d+px$/.test(planeDims.w) && /^\d+px$/.test(planeDims.h));
+    await q('#gc-more').click();
+    await q('[data-open="diagnostics"]').click();
+    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.8.10\n'));
+    await q('#gc-dismiss').click();
+
     A.deepEqual(errors, []);
     await p.close();
 
