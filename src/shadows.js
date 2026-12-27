@@ -10,25 +10,42 @@ function genieShadeAmbient(layer){
 function genieStateKey(layer,nodes){
  return genieShadeAmbient(layer)+'|'+nodes.map(n=>n.dataset.lightState+':'+(n.style.getPropertyValue('--gc-level')||'')+':'+(n.dataset.tint==='on'?n.style.getPropertyValue('--gc-tint'):'')).join(',');
 }
-function genieSwapBuf(bufs,activeIdx,attr,instant){
- const nextIdx=1-activeIdx, front=bufs[activeIdx], back=bufs[nextIdx];
+function genieSwapBuf(d,bufs,activeIdx,attr,instant,mode='cross'){
+ const nextIdx=1-activeIdx, front=bufs[activeIdx], back=bufs[nextIdx], tKey=attr+'Timer';
+ clearTimeout(d[tKey]);
  front.removeAttribute(attr);back.setAttribute(attr,'');
- back.style.zIndex='2';front.style.zIndex='1';
  if(instant){
+  back.style.zIndex='2';front.style.zIndex='1';
   back.style.transition='none';front.style.transition='none';
   back.style.opacity='1';front.style.opacity='0';
   void back.offsetWidth;
   back.style.transition='';front.style.transition='';
- }else{
+ }else if(mode==='in'){
+  // New buffer is a superset of front: fade back in over opaque front so unchanged lit rooms never dip.
+  front.style.transition='none';front.style.opacity='1';front.style.zIndex='1';
+  back.style.transition='none';back.style.opacity='0';back.style.zIndex='2';
   void back.offsetWidth;
-  back.style.transition='';
+  front.style.transition='';back.style.transition='';
+  back.style.opacity='1';
+  d[tKey]=setTimeout(()=>{front.style.transition='none';front.style.opacity='0';void front.offsetWidth;front.style.transition='';},380);
+ }else if(mode==='out'){
+  // Front is a superset of back: reveal opaque back underneath and fade front out cleanly.
+  back.style.transition='none';back.style.opacity='1';back.style.zIndex='1';
+  front.style.transition='none';front.style.opacity='1';front.style.zIndex='2';
+  void front.offsetWidth;
+  back.style.transition='';front.style.transition='';
+  front.style.opacity='0';
+ }else{
+  back.style.zIndex='2';front.style.zIndex='1';
+  back.style.transition='none';back.style.opacity='0';
+  void back.offsetWidth;
+  back.style.transition='';front.style.transition='';
   back.style.opacity='1';front.style.opacity='0';
  }
  return nextIdx;
 }
 function genieDrawDim(d,instant){
  const nextIdx=1-d.dimActive, back=d.dimBuf[nextIdx], bctx=d.dimCtx[nextIdx], dw=back.width, dh=back.height;
- if(!instant){back.style.transition='none';back.style.opacity='0';}
  const ambient=genieShadeAmbient(d.layer), factor=ambient==='night'?0:ambient==='day'?.16:.5;
  bctx.globalCompositeOperation='source-over';bctx.globalAlpha=1;bctx.clearRect(0,0,dw,dh);
  if(factor>0){
@@ -60,26 +77,38 @@ function genieDrawDim(d,instant){
    bctx.globalAlpha=.08;bctx.drawImage(d.dimMask,0,0,dw,dh);bctx.globalAlpha=1;
   }
  }
- d.dimActive=genieSwapBuf(d.dimBuf,d.dimActive,'data-genie-dim',instant);
+ d.dimActive=genieSwapBuf(d,d.dimBuf,d.dimActive,'data-genie-dim',instant,'cross');
 }
 function genieDrawLit(d,instant){
  const nextIdx=1-d.litActive, back=d.litBuf[nextIdx], bctx=d.litCtx[nextIdx], lw=back.width, lh=back.height;
- if(!instant){back.style.transition='none';back.style.opacity='0';}
  const mctx=d.litMaskCtx;
  mctx.globalCompositeOperation='source-over';mctx.globalAlpha=1;mctx.clearRect(0,0,lw,lh);
  let anyOn=false;
- const rgbRows=[];
+ const rgbRows=[], curLevels=[];
  for(const row of d.rows){
-  if(row.node.dataset.lightState!=='on')continue;
+  if(row.node.dataset.lightState!=='on'){curLevels.push({lv:0,tint:''});continue;}
   anyOn=true;
   const lvRaw=parseFloat(row.node.style.getPropertyValue('--gc-level'));
   const level=Number.isFinite(lvRaw)?Math.max(0,Math.min(1,lvRaw)):1;
   mctx.globalAlpha=level;mctx.drawImage(row.img,0,0,lw,lh);
+  let tint='';
   if(row.node.dataset.tint==='on'){
-   const tint=row.node.style.getPropertyValue('--gc-tint');
+   tint=row.node.style.getPropertyValue('--gc-tint')||'';
    if(tint)rgbRows.push({img:row.img,tint,level});
   }
+  curLevels.push({lv:level,tint});
  }
+ const prev=d.prevLitLevels;
+ let mode='cross';
+ if(prev&&prev.length===curLevels.length){
+  let grew=false, shrank=false;
+  for(let i=0;i<curLevels.length;i++){
+   if(curLevels[i].lv>prev[i].lv||(curLevels[i].lv>0&&curLevels[i].tint!==prev[i].tint))grew=true;
+   if(curLevels[i].lv<prev[i].lv||(prev[i].lv>0&&curLevels[i].tint!==prev[i].tint))shrank=true;
+  }
+  mode=grew&&!shrank?'in':shrank&&!grew?'out':'cross';
+ }
+ d.prevLitLevels=curLevels;
  mctx.globalAlpha=1;
  bctx.globalCompositeOperation='source-over';bctx.globalAlpha=1;bctx.clearRect(0,0,lw,lh);
  if(anyOn){
@@ -99,10 +128,11 @@ function genieDrawLit(d,instant){
   bctx.globalCompositeOperation='destination-in';bctx.drawImage(d.litMask,0,0,lw,lh);
   bctx.globalCompositeOperation='source-over';
  }
- d.litActive=genieSwapBuf(d.litBuf,d.litActive,'data-genie-lit',instant);
+ d.litActive=genieSwapBuf(d,d.litBuf,d.litActive,'data-genie-lit',instant,mode);
 }
 function genieCleanup(layer,prev){
  if(!prev)return;
+ clearTimeout(prev['data-genie-dimTimer']);clearTimeout(prev['data-genie-litTimer']);
  for(const c of prev.dimBuf)c.remove();
  if(prev.litBuf)for(const c of prev.litBuf)c.remove();
  layer.removeAttribute('data-shadow-ready');layer.removeAttribute('data-lit-ready');

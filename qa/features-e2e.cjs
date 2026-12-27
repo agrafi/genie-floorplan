@@ -306,7 +306,16 @@ const baseFixture = JSON.parse(
     A(/^\d+px$/.test(planeDims.w) && /^\d+px$/.test(planeDims.h));
     await q('#gc-more').click();
     await q('[data-open="diagnostics"]').click();
-    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.2\n'));
+    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.3\n'));
+    const zOrder = await p.locator('genie-floorplan').evaluate(el => {
+      const sr = el.shadowRoot;
+      return [
+        Number(getComputedStyle(sr.getElementById('gc-lights')).zIndex),
+        Number(getComputedStyle(sr.getElementById('gc-shutters')).zIndex),
+        Number(getComputedStyle(sr.getElementById('gc-targets')).zIndex)
+      ];
+    });
+    A(zOrder[0] < zOrder[1] && zOrder[1] < zOrder[2], `layer z-index order broken: ${zOrder}`);
     await q('#gc-dismiss').click();
 
     A.deepEqual(errors, []);
