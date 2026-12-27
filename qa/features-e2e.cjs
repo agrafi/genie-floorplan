@@ -315,7 +315,7 @@ const baseFixture = JSON.parse(
     A(/^\d+px$/.test(planeDims.w) && /^\d+px$/.test(planeDims.h));
     await q('#gc-more').click();
     await q('[data-open="diagnostics"]').click();
-    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.4\n'));
+    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.5\n'));
     const zOrder = await p.locator('genie-floorplan').evaluate(el => {
       const sr = el.shadowRoot;
       return [

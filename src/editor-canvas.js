@@ -270,7 +270,7 @@ const visualEditorMethods={
  vePaint(){
   const root=this.shadowRoot,o=root.querySelector('.ve-overlay');if(!o)return;
   const selected=this.veSelected(), existing=new Map([...o.querySelectorAll('.ve-grab')].map(n=>[n.dataset.handle,n]));
-  const shapes=root.querySelector('.ve-links'), paint=root.querySelector('.ve-paint'), c=VE_COPY[this.lang], rect=o.getBoundingClientRect();shapes.replaceChildren();for(const el of [...paint.children])if(!el.dataset.roomMask&&!el.hasAttribute('data-genie-dim')&&!el.hasAttribute('data-genie-dim-buf')&&!el.hasAttribute('data-genie-lit-buf'))el.remove();
+  const shapes=root.querySelector('.ve-links'), paint=root.querySelector('.ve-paint'), c=VE_COPY[this.lang], rect=o.getBoundingClientRect();shapes.replaceChildren();for(const el of [...paint.children])if(!el.dataset.roomMask&&!el.hasAttribute('data-genie-dim')&&!el.hasAttribute('data-genie-lit'))el.remove();
   const connect=(a,b,style)=>{shapes.append(editSVG('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:style.color,'stroke-width':style.width??2,'stroke-dasharray':style.dash??'none','stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));};
   const node=(row,kind,p,icon,cls,label)=>{
    const key=row.key+':'+kind;let n=existing.get(key);existing.delete(key);
