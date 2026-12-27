@@ -85,6 +85,119 @@ class PackageTest(unittest.TestCase):
             self.assertIn('Duplicate JSON property',bad.stderr)
             self.assertNotIn(str(package),bad.stderr)
 
+    def test_night_image_and_dual_lighting_package(self):
+        schema = json.loads((ROOT / 'docs/schema/home-package.schema.json').read_text())
+        package = shutter_fixture()
+        floor = package['scene']['floors'][0]
+        floor['nightImage'] = 'floor-main-night'
+        package['assets']['floor-main-night'] = package['assets'][floor['image']]
+        Draft202012Validator(schema).validate(package)
+        storage.validate_editable_home(package)
+        with tempfile.TemporaryDirectory() as tmp:
+            rev = storage.save_home(tmp, 'dual-lighting', package, None)
+            self.assertEqual(storage.read_home(tmp, 'dual-lighting'), (package, rev, []))
+        for reason in ('missing-asset', 'bad-key', 'bad-raster'):
+            bad = copy.deepcopy(package)
+            if reason == 'missing-asset':
+                del bad['assets']['floor-main-night']
+            elif reason == 'bad-key':
+                bad['scene']['floors'][0]['nightImage'] = 'Bad Key'
+            elif reason == 'bad-raster':
+                bad['assets']['floor-main-night'] = 'data:image/png;base64,AAAA'
+            with self.subTest(reason=reason), self.assertRaises(ValueError):
+                storage.validate_editable_home(bad)
+
+    def test_multi_entity_light_groups_and_member_filtering(self):
+        schema = json.loads((ROOT / 'docs/schema/home-package.schema.json').read_text())
+        package = shutter_fixture()
+        package['bindings']['lights'] = {
+            'lounge': ['light.fixture_a', 'switch.fixture_b'],
+            'kitchen': 'switch.fixture_single',
+        }
+        Draft202012Validator(schema).validate(package)
+        storage.validate_editable_home(package)
+        with tempfile.TemporaryDirectory() as tmp:
+            rev = storage.save_home(tmp, 'multi-lights', package, None)
+            self.assertEqual(storage.read_home(tmp, 'multi-lights'), (package, rev, []))
+        for invalid in ([], ['light.a'] * 2, [f'light.a{i}' for i in range(9)], ['climate.bad'], ['light.ok', 'cover.bad']):
+            bad = copy.deepcopy(package)
+            bad['bindings']['lights']['lounge'] = invalid
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                storage.validate_editable_home(bad)
+        # Verify _member_bindings in __init__.py filters list light bindings cleanly.
+        import ast, types
+        init_src = (ROOT / 'custom_components/genie_floorplan/__init__.py').read_text()
+        tree = ast.parse(init_src)
+        fn_node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == '_member_bindings')
+        ns = {'POLICY_READ': 'read'}
+        exec(compile(ast.Module(body=[fn_node], type_ignores=[]), '<init>', 'exec'), ns)
+        _member_bindings = ns['_member_bindings']
+        allowed = {'light.fixture_a', 'switch.fixture_single'}
+        user = types.SimpleNamespace(permissions=types.SimpleNamespace(check_entity=lambda eid, p: eid in allowed))
+        filtered = _member_bindings({
+            'lights': {
+                'lounge': ['light.fixture_a', 'switch.fixture_b'],
+                'dining': ['light.denied_1', 'switch.denied_2'],
+                'kitchen': 'switch.fixture_single',
+            }
+        }, user)
+        self.assertEqual(filtered['lights'], {'lounge': ['light.fixture_a'], 'kitchen': 'switch.fixture_single'})
+
+    def test_placement_categories_and_cover(self):
+        schema = json.loads((ROOT / 'docs/schema/home-package.schema.json').read_text())
+        package = shutter_fixture()
+        package['scene']['floors'][0]['placements'] = [
+            {'id': 'ac-main', 'name': 'Main AC', 'x': 20, 'y': 30, 'effect': [20, 30], 'kind': 'device', 'icon': 'climate', 'category': 'climate'},
+            {'id': 'tv-main', 'name': 'Living TV', 'x': 40, 'y': 30, 'effect': [40, 30], 'kind': 'device', 'icon': 'media', 'category': 'media'},
+            {'id': 'gate-1', 'name': 'Parking Gate', 'x': 60, 'y': 30, 'effect': [60, 30], 'kind': 'device', 'icon': 'shade', 'category': 'utilities'},
+            {'id': 'lamp-1', 'name': 'Floor Lamp', 'x': 80, 'y': 30, 'effect': [80, 30], 'kind': 'light', 'icon': 'light'},
+        ]
+        package['bindings']['placements'] = {
+            'ac-main': 'climate.fixture_ac',
+            'tv-main': 'media_player.fixture_tv',
+            'gate-1': 'cover.fixture_gate',
+            'lamp-1': 'light.fixture_lamp',
+        }
+        Draft202012Validator(schema).validate(package)
+        storage.validate_editable_home(package)
+        with tempfile.TemporaryDirectory() as tmp:
+            rev = storage.save_home(tmp, 'categorized', package, None)
+            self.assertEqual(storage.read_home(tmp, 'categorized'), (package, rev, []))
+        for bad_cat in ('security', '', 42, None):
+            bad = copy.deepcopy(package)
+            bad['scene']['floors'][0]['placements'][0]['category'] = bad_cat
+            with self.subTest(bad_cat=bad_cat), self.assertRaises(ValueError):
+                storage.validate_editable_home(bad)
+
+    def test_floor_zones(self):
+        schema = json.loads((ROOT / 'docs/schema/home-package.schema.json').read_text())
+        package = shutter_fixture()
+        package['scene']['floors'][0]['zones'] = [
+            {'id': 'zone-living', 'name': 'סלון ומטבח', 'nameEn': 'Living & Kitchen', 'x': 5, 'y': 10, 'width': 55, 'height': 60},
+            {'id': 'zone-yard', 'name': 'חצר', 'x': 50, 'y': 50, 'width': 50, 'height': 50},
+        ]
+        Draft202012Validator(schema).validate(package)
+        storage.validate_editable_home(package)
+        with tempfile.TemporaryDirectory() as tmp:
+            rev = storage.save_home(tmp, 'zoned-map', package, None)
+            self.assertEqual(storage.read_home(tmp, 'zoned-map'), (package, rev, []))
+        for reason in ('too-small', 'out-of-bounds', 'duplicate', 'too-many', 'extra'):
+            bad = copy.deepcopy(package)
+            if reason == 'too-small':
+                bad['scene']['floors'][0]['zones'][0]['width'] = 9.9
+            elif reason == 'out-of-bounds':
+                bad['scene']['floors'][0]['zones'][1]['x'] = 51
+            elif reason == 'duplicate':
+                bad['scene']['floors'][1]['zones'] = [{'id': 'zone-living', 'name': 'Dup', 'x': 0, 'y': 0, 'width': 40, 'height': 40}]
+            elif reason == 'too-many':
+                bad['scene']['floors'][0]['zones'] = [
+                    {'id': f'z-{i}', 'name': f'Z{i}', 'x': 0, 'y': 0, 'width': 20, 'height': 20} for i in range(9)
+                ]
+            elif reason == 'extra':
+                bad['scene']['floors'][0]['zones'][0]['zoom'] = 2
+            with self.subTest(reason=reason), self.assertRaises(ValueError):
+                storage.validate_editable_home(bad)
+
 
 if __name__=='__main__':
     unittest.main()

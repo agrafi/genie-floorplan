@@ -15,7 +15,7 @@ const MAX_HOME_PACKAGE=3_600_000;
 function localPackage(d){
  if(!isRecord(d)||Object.keys(d).sort().join(',')!=='assets,bindings,scene'||!isRecord(d.bindings))throw Error('package');
  parseScene(d.scene,d.assets);const rooms=new Set(), floors=new Set(), shutters=new Set(), placements=new Set(), assets=new Set();
- for(const f of d.scene.floors){floors.add(f.id);assets.add(f.image);for(const r of f.rooms){rooms.add(r.id);assets.add(r.maskAsset)}for(const s of f.shutters||[])shutters.add(s.id);for(const p of f.placements||[])placements.add(p.id)}
+ for(const f of d.scene.floors){floors.add(f.id);assets.add(f.image);if(f.nightImage)assets.add(f.nightImage);for(const r of f.rooms){rooms.add(r.id);assets.add(r.maskAsset)}for(const s of f.shutters||[])shutters.add(s.id);for(const p of f.placements||[])placements.add(p.id)}
  if(Object.keys(d.assets).length!==assets.size||Object.values(d.assets).some(v=>typeof v!=='string'||v.length>8_500_000))throw Error('assets');
  const groups={lights:[rooms,['light','switch'],0],covers:[floors,['cover'],0],shutters:[shutters,['cover'],0],devices:[rooms,['cover','climate','media_player','vacuum','lock','camera','sensor','binary_sensor'],12],scenes:[floors,['scene','script'],8],placements:[placements,GENIE_PLACE_DOMAINS,0]};
  for(const [key,items] of Object.entries(d.bindings)){
@@ -31,6 +31,13 @@ function localPackage(d){
       ('icon' in entry&&!GENIE_QUICK_ICONS.includes(entry.icon))))throw Error('shortcut details');
      const id=quickID(entry);if(!quickDomain(id))throw Error('shortcut entity');return id;
     });if(new Set(ids).size!==ids.length)throw Error('duplicate shortcut');continue;
+   }
+   if(key==='lights'){
+    if(!locations.has(location))throw Error('entity');
+    if(Array.isArray(value)){
+     if(!value.length||value.length>8||new Set(value).size!==value.length||value.some(id=>!domains.includes(entityDomain(id))))throw Error('entity');
+    }else if(!domains.includes(entityDomain(value)))throw Error('entity');
+    continue;
    }
    if(!locations.has(location)||(!limit&&!domains.includes(entityDomain(value)))||
       (limit&&(!Array.isArray(value)||value.length>limit||new Set(value).size!==value.length||value.some(id=>!domains.includes(entityDomain(id))))))throw Error('entity');
@@ -89,21 +96,22 @@ class GenieFloorplanEditor extends HTMLElement {
   }).catch(e=>{if(n===this.seq)this.status(e?.code==='unauthorized'?this.t.denied:this.t.failed)});
  }
  change(){this.veRemember();this.dirty=true;const s=this.shadowRoot.getElementById('draft-flag');if(s)s.textContent=this.t.draft}
- nextId(prefix){const found=new Set(this.draft.scene.floors.flatMap(f=>[f.id,...f.rooms.map(r=>r.id),...(f.shutters||[]).map(s=>s.id),...(f.placements||[]).map(p=>p.id)]));let i=1;while(found.has(`${prefix}-${i}`))i++;return `${prefix}-${i}`}
+ nextId(prefix){const found=new Set(this.draft.scene.floors.flatMap(f=>[f.id,...f.rooms.map(r=>r.id),...(f.shutters||[]).map(s=>s.id),...(f.placements||[]).map(p=>p.id),...(f.zones||[]).map(z=>z.id)]));let i=1;while(found.has(`${prefix}-${i}`))i++;return `${prefix}-${i}`}
  addFloor(){const id=this.nextId('floor'),name=this.t.newFloor+(this.draft.scene.floors.length+1);this.draft.scene.floors.push({id,label:name,short:name,image:'art-'+id,rooms:[]});this.floorIx=this.draft.scene.floors.length-1;this.roomIx=0;this.points=[];this.change();this.draw()}
  addRoom(){if(!this.floor||!this.draft.assets[this.floor.image])return;const id=this.nextId('room'),name=this.t.newRoom+(this.floor.rooms.length+1);this.floor.rooms.push({id,name,x:50,y:50,maskAsset:'mask-'+id,demoOn:true});this.roomIx=this.floor.rooms.length-1;this.mode='polygon';this.points=[];this.change();this.draw();this.shadowRoot.getElementById('draw')?.focus()}
  choice(label,items,index,fn){const s=editDOM('select');s.setAttribute('aria-label',label);for(const [i,name] of items.entries())s.append(editDOM('option',{value:String(i),selected:i===index},name));s.disabled=!items.length;s.addEventListener('change',()=>fn(+s.value));return this.field(label,s)}
  field(label,el){el.setAttribute('aria-label',label);const w=editDOM('label',{},label);w.append(el);return w}
  button(id,label,fn,extra={}){const e=editDOM('button',{id,type:'button',...extra},label);e.addEventListener('click',fn);return e}
  text(label,value,onchange){const e=editDOM('input',{type:'text',maxLength:150,value});e.addEventListener('change',()=>{const v=e.value.trim();if(v){onchange(v);this.change()}else e.value=value});return this.field(label,e)}
- entities(title,group,key,domains,listLimit){const t=this.t, row=editDOM('div',{className:'binding-row'}),sel=editDOM('select'),data=this.draft.bindings[group], selected=data[key],states=this._hass.states||{};
+ entities(title,group,key,domains,listLimit){const t=this.t, row=editDOM('div',{className:'binding-row'}),sel=editDOM('select'),data=this.draft.bindings[group], selected=data[key],states=this._hass.states||{}, isMulti=!listLimit&&Array.isArray(selected);
   sel.append(editDOM('option',{value:''},t.choose));const names=new Map();for(const id of Object.keys(states).filter(x=>domains.includes(entityDomain(x))).sort()){
-   const name=states[id]?.attributes?.friendly_name||id;names.set(id,name);sel.append(editDOM('option',{value:id,selected:!listLimit&&id===selected},name===id?id:`${name} (${id})`));
+   const name=states[id]?.attributes?.friendly_name||id;names.set(id,name);sel.append(editDOM('option',{value:id,selected:!listLimit&&!isMulti&&id===selected},name===id?id:`${name} (${id})`));
   }
-  if(!listLimit&&selected&&!names.has(selected))sel.append(editDOM('option',{value:selected,selected:true},selected));
+  if(isMulti)sel.append(editDOM('option',{value:'__keep__',selected:true},selected.join(', ')));
+  else if(!listLimit&&selected&&!names.has(selected))sel.append(editDOM('option',{value:selected,selected:true},selected));
   row.append(this.field(title,sel));
   if(listLimit){const list=Array.isArray(selected)?selected:[];row.append(this.button('add-'+group,t.add,()=>{if(sel.value&&!list.includes(sel.value)&&list.length<listLimit){data[key]=[...list,sel.value];this.change();this.draw()}}));const chips=editDOM('div',{className:'binding-items'});for(const id of list){const b=this.button('',`${names.get(id)??id} ×`,()=>{data[key]=list.filter(v=>v!==id);this.change();this.draw()});b.setAttribute('aria-label',`${t.remove} ${names.get(id)??id}`);chips.append(b)}const wrapper=editDOM('div');wrapper.append(row,chips);return wrapper}
-  sel.addEventListener('change',()=>{if(sel.value)data[key]=sel.value;else delete data[key];this.change()});return row
+  sel.addEventListener('change',()=>{if(sel.value==='__keep__')return;if(sel.value)data[key]=sel.value;else delete data[key];this.change()});return row
  }
  quickActions(floor){
   const t=this.t,q=QUICK_EDITOR_COPY[this.lang], data=this.draft.bindings.scenes, list=Array.isArray(data[floor])?[...data[floor]]:[], states=this._hass.states||{};
@@ -203,7 +211,7 @@ class GenieFloorplanEditor extends HTMLElement {
   return header;
  }
  eraseUnusedAssets(){
-  const used=new Set(this.draft.scene.floors.flatMap(f=>[f.image,...f.rooms.map(r=>r.maskAsset)]));
+  const used=new Set(this.draft.scene.floors.flatMap(f=>[f.image,...(f.nightImage?[f.nightImage]:[]),...f.rooms.map(r=>r.maskAsset)]));
   for(const key of Object.keys(this.draft.assets))if(!used.has(key))delete this.draft.assets[key];
  }
  removeFloor(){

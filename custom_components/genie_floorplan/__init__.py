@@ -37,7 +37,17 @@ def _member_bindings(bindings, user):
         entries = bindings.get(key)
         if not isinstance(entries, dict):
             continue
-        if key in ('lights', 'covers', 'shutters', 'placements'):
+        if key == 'lights':
+            lights = {}
+            for location, value in entries.items():
+                if isinstance(value, list):
+                    kept = [eid for eid in value if visible(eid)]
+                    if kept:
+                        lights[location] = kept
+                elif visible(value):
+                    lights[location] = value
+            filtered[key] = lights
+        elif key in ('covers', 'shutters', 'placements'):
             filtered[key] = {location: value for location, value in entries.items() if visible(value)}
         elif key == 'scenes':
             filtered[key] = {location: [entry for entry in value

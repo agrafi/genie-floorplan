@@ -1,6 +1,7 @@
-const GENIE_PLACE_ICONS=['light','shade','fan','switch','climate','media','sensor','lock','camera','vacuum','scene','device'];
+const GENIE_PLACE_ICONS=['light','shade','curtain','fan','switch','heat','water','gate','climate','media','sensor','lock','camera','vacuum','scene','device'];
 const GENIE_PLACE_KINDS=['auto','light','fan','switch','device'];
-const GENIE_PLACE_DOMAINS=['light','switch','fan','climate','media_player','vacuum','lock','camera','sensor','binary_sensor','scene'];
+const GENIE_PLACE_CATEGORIES=['lights','climate','media','utilities'];
+const GENIE_PLACE_DOMAINS=['light','switch','fan','cover','climate','media_player','vacuum','lock','camera','sensor','binary_sensor','scene'];
 const genieKind=(kind,domain)=>kind!=='auto'&&GENIE_PLACE_KINDS.includes(kind)?kind:domain==='light'?'light':domain==='fan'?'fan':domain==='switch'?'switch':'device';
 const genieDefaultIcon=domain=>({cover:'shade',media_player:'media',binary_sensor:'sensor'}[domain]??(GENIE_PLACE_ICONS.includes(domain)?domain:'device'));
 const genieShutterControl=s=>s.control??[s.x+s.width/2,s.y+s.height/2];
@@ -19,7 +20,7 @@ function parseScene(scene, assets) {
     return v;
   };
   if(!plain(scene)||scene.version!==1||!plain(assets)||!Array.isArray(scene.floors)||scene.floors.length===0)fail();
-  const floorIds=new Set(),roomIds=new Set(),shutterIds=new Set(), placementIds=new Set();
+  const floorIds=new Set(),roomIds=new Set(),shutterIds=new Set(), placementIds=new Set(), zoneIds=new Set();
   const floors=scene.floors.map(f=>{
     if(!plain(f)||!key(f.id)||floorIds.has(f.id)||!label(f.label)||!label(f.short)||!Array.isArray(f.rooms)||f.rooms.length===0)fail();
     floorIds.add(f.id);
@@ -35,9 +36,17 @@ function parseScene(scene, assets) {
     });
     if(f.sourceSize!==undefined&&(!Array.isArray(f.sourceSize)||f.sourceSize.length!==2||!f.sourceSize.every(n=>Number.isInteger(n)&&n>0&&n<=8192)||f.sourceSize[0]*f.sourceSize[1]>32_000_000))fail();
     const all=f.placements??[];if(!Array.isArray(all)||all.length>128)fail();
-    const placements=all.map(p=>{if(!plain(p)||!key(p.id)||placementIds.has(p.id)||!label(p.name)||!pct(p.x)||!pct(p.y)||!pair(p.effect)||!GENIE_PLACE_KINDS.includes(p.kind)||!GENIE_PLACE_ICONS.includes(p.icon))fail();placementIds.add(p.id);return {id:p.id,name:p.name,x:p.x,y:p.y,effect:p.effect,kind:p.kind,icon:p.icon};});
+    const placements=all.map(p=>{if(!plain(p)||!key(p.id)||placementIds.has(p.id)||!label(p.name)||!pct(p.x)||!pct(p.y)||!pair(p.effect)||!GENIE_PLACE_KINDS.includes(p.kind)||!GENIE_PLACE_ICONS.includes(p.icon)||(p.category!==undefined&&!GENIE_PLACE_CATEGORIES.includes(p.category)))fail();placementIds.add(p.id);return {id:p.id,name:p.name,x:p.x,y:p.y,effect:p.effect,kind:p.kind,icon:p.icon,...(p.category?{category:p.category}:{})};});
+    const rawZones=Object.hasOwn(f,'zones')?f.zones:[];
+    if(!Array.isArray(rawZones)||rawZones.length>8)fail();
+    const zones=rawZones.map(z=>{
+      if(!plain(z)||!key(z.id)||zoneIds.has(z.id)||!label(z.name)||(z.nameEn!==undefined&&!label(z.nameEn))
+        ||![z.x,z.y,z.width,z.height].every(pct)||Math.min(z.width,z.height)<10||z.x+z.width>100.000000001||z.y+z.height>100.000000001)fail();
+      zoneIds.add(z.id);
+      return {id:z.id,name:z.name,nameEn:z.nameEn,x:z.x,y:z.y,width:z.width,height:z.height};
+    });
     if(f.nowPlaying!==undefined&&!pair(f.nowPlaying))fail();
-    return {shutters,placements,...(f.nowPlaying?{nowPlaying:f.nowPlaying}:{}),sourceSize:f.sourceSize,id:f.id,label:f.label,short:f.short,labelEn:f.labelEn,src:raster(f.image),rooms:f.rooms.map(r=>{
+    return {shutters,placements,zones,...(f.nowPlaying?{nowPlaying:f.nowPlaying}:{}),sourceSize:f.sourceSize,id:f.id,label:f.label,short:f.short,labelEn:f.labelEn,src:raster(f.image),nightSrc:f.nightImage!==undefined?raster(f.nightImage):null,rooms:f.rooms.map(r=>{
       if(!plain(r)||!key(r.id)||roomIds.has(r.id)||!label(r.name)||!pct(r.x)||!pct(r.y))fail();
       roomIds.add(r.id);
       if(r.nameEn!==undefined&&!label(r.nameEn))fail();
@@ -57,10 +66,12 @@ function genieMask(id,asset){
   const n=document.createElement('span');n.className='gc-light';n.dataset.roomMask=id;
   n._genieMaskAsset=asset;n.style.setProperty('--gc-mask',`url(${asset})`);n.append(document.createElement('i'),document.createElement('i'));return n;
 }
-function geniePaintMask(n,state,rgb){
+function geniePaintMask(n,state,rgb,level){
   n.dataset.lightState=state;
   const tint=state==='on'&&Array.isArray(rgb)&&rgb.length===3&&rgb.every(Number.isFinite);
   n.dataset.tint=tint?'on':'off';
   if(tint)n.style.setProperty('--gc-tint',`rgb(${rgb.map(x=>Math.max(0,Math.min(255,Math.round(x)))).join(' ')})`);
   else n.style.removeProperty('--gc-tint');
+  if(state==='on'&&Number.isFinite(level))n.style.setProperty('--gc-level',String((.45+.55*Math.max(0,Math.min(100,level))/100).toFixed(3)));
+  else n.style.removeProperty('--gc-level');
 }

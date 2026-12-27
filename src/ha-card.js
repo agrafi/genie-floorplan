@@ -56,7 +56,7 @@ class GenieFloorplan extends HTMLElement {
     this._messageKind=kind;this.shadowRoot.replaceChildren(panel);
   }
   _cancelLoad(){this._generation++;clearTimeout(this._loadTimer);clearTimeout(this._pingTimer);this._loadTimer=null;this._pingTimer=null;this._attempted=false;this._pingPending=false}
-  _stop(){this._cancelLoad();this._dashboard?.dispose();this._dashboard=null;this._session=null;this._wasOffline=false;this._retryAt=0;this._attempts=0;this._failureSince=null;this._terminal=false;this._nextPing=0;this._nextProbe=0;this._probe?.abort();this._probe=null;this._scene=null;this._bindings=null;this._messageKind=null;this.shadowRoot.replaceChildren()}
+  _stop(){this._cancelLoad();this._dashboard?.dispose();this._dashboard=null;this._session=null;this._wasOffline=false;this._retryAt=0;this._attempts=0;this._failureSince=null;this._terminal=false;this._nextPing=0;this._nextProbe=0;this._probe?.abort();this._probe=null;this._scene=null;this._bindings=null;this._watchedIds=null;this._lastStates=null;this._lastOnline=null;this._lastLang=null;this._messageKind=null;this.shadowRoot.replaceChildren()}
   _scope(){return [this._session?.user,this._config?.home]}
   _recoveryLog(event){
     if(!this._session)return;
@@ -151,11 +151,35 @@ class GenieFloorplan extends HTMLElement {
       this._recoveryLog('Recovery page reload');window.location.reload();
     }catch{}finally{clearTimeout(timer);if(this._probe===controller)this._probe=null;}
   }
+  _collectWatched(bindings){
+    const watched=new Set(['sun.sun']);
+    const add=id=>{if(entityDomain(id))watched.add(id);};
+    add(bindings?.cover);
+    for(const section of ['lights','covers','shutters','devices','placements']){
+      const entries=bindings?.[section];
+      if(!isRecord(entries))continue;
+      for(const val of Object.values(entries))for(const id of Array.isArray(val)?val:[val])add(id);
+    }
+    if(isRecord(bindings?.scenes)){
+      for(const list of Object.values(bindings.scenes))if(Array.isArray(list))for(const entry of list)add(quickID(entry));
+    }
+    return watched;
+  }
+  _watchSnapshot(v){
+    const a=v?.attributes;
+    return {ref:v,s:v?.state,u:v?.last_updated,b:a?.brightness,r:a?.rgb_color,p:a?.current_position,f:a?.supported_features,m:a?.supported_color_modes,n:a?.friendly_name,t:a?.media_title,mp:a?.media_position};
+  }
+  _watchSame(p,v){
+    if(!p||v!==p.ref)return false;
+    const a=v?.attributes;
+    return v?.state===p.s&&v?.last_updated===p.u&&a?.brightness===p.b&&a?.rgb_color===p.r&&a?.current_position===p.p&&a?.supported_features===p.f&&a?.supported_color_modes===p.m&&a?.friendly_name===p.n&&a?.media_title===p.t&&a?.media_position===p.mp;
+  }
   _mount(payload){
     const scene=parseScene(payload?.scene,payload?.assets), bindings=payload?.bindings;
     if(!isRecord(bindings))throw Error('Invalid Genie Floorplan bindings');
     this._dashboard?.dispose();this._dashboard=null;this._messageKind=null;
     this._scene=scene;this._bindings=bindings;
+    this._watchedIds=this._collectWatched(bindings);this._lastStates=new Map();this._lastOnline=null;this._lastLang=null;
     this.shadowRoot.innerHTML=GENIE_COMPACT_STYLES+genieCardLayout;
     this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,displayScope:this._synthetic?['genie-fictional','demo']: [this._session?.user,this._config.home],adapter:{
       search:(p,key,q)=>this._searchSongs(p,key,q),playSong:(p,key,item)=>this._playSong(p,key,item),
@@ -165,7 +189,8 @@ class GenieFloorplan extends HTMLElement {
   }
   _id(section,id){const values=this._bindings?.[section];return isRecord(values)&&Object.hasOwn(values,id)?values[id]:undefined}
   _entity(id){const states=this._hass?.states;return entityDomain(id)&&states&&Object.hasOwn(states,id)?states[id]:undefined}
-  _light(r){const id=this._id('lights',r.id), domain=entityDomain(id);return ['light','switch'].includes(domain)?id:null}
+  _lights(r){const raw=this._id('lights',r.id), list=Array.isArray(raw)?raw:typeof raw==='string'?[raw]:[];return [...new Set(list.filter(id=>['light','switch'].includes(entityDomain(id))))].slice(0,8)}
+  _light(r){return this._lights(r)[0]??null}
   _coverID(f){const id=this._id('covers',f.id)??(this._scene.coverFloor===f.id?this._bindings.cover:null);return entityDomain(id)==='cover'?id:null}
   _shutterID(shutter){const id=this._id('shutters',shutter.id);return entityDomain(id)==='cover'?id:null}
   _actCover(id,action,value){
@@ -244,32 +269,77 @@ class GenieFloorplan extends HTMLElement {
   _sync(force=false){
     if(!this._dashboard)return;
     if(this._wasOffline){this._dashboard.offline();return;}
+    const states=this._hass?.states, online=Boolean(this._hass&&this._hass.connected!==false), lang=this._lang();
+    if(!force&&this._watchedIds&&this._lastStates?.size){
+      let changed=online!==this._lastOnline||lang!==this._lastLang;
+      if(!changed){
+        for(const id of this._watchedIds){
+          const v=states&&Object.hasOwn(states,id)?states[id]:undefined;
+          if(!this._watchSame(this._lastStates.get(id),v)){changed=true;break;}
+        }
+      }
+      if(!changed)return;
+    }
+    if(this._watchedIds&&this._lastStates){
+      this._lastOnline=online;this._lastLang=lang;
+      for(const id of this._watchedIds){
+        const v=states&&Object.hasOwn(states,id)?states[id]:undefined;
+        this._lastStates.set(id,this._watchSnapshot(v));
+      }
+    }
     const rooms=Object.create(null),unplaced=Object.create(null),shutters=Object.create(null),placements=Object.create(null),scenes=Object.create(null);
     const positioned=new Set(this._scene.floors.flatMap(f=>f.shutters.map(s=>this._shutterID(s)).filter(Boolean)));
     for(const f of this._scene.floors){
       const coverIDs=new Set([this._coverID(f)]);
       for(const r of f.rooms){
-        const id=this._light(r), v=this._entity(id), a=v?.attributes||{}, modes=Array.isArray(a.supported_color_modes)?a.supported_color_modes:[];
-        const color=Array.isArray(a.rgb_color)&&a.rgb_color.length===3&&a.rgb_color.every(Number.isFinite)?GENIE_SHADES.map(x=>x[1].slice(1).match(/../g).map(v=>parseInt(v,16))).map(c=>c.reduce((sum,x,i)=>sum+(x-a.rgb_color[i])**2,0)).reduce((min,n,i,all)=>n<all[min]?i:min,0):0;
-        const light=entityDomain(id)==='light', devices=this._devices(r);
-        const actualRgb=Array.isArray(a.rgb_color)&&a.rgb_color.length===3&&a.rgb_color.every(Number.isFinite)?a.rgb_color.map(x=>Math.max(0,Math.min(255,Math.round(x)))):null;
+        const ids=this._lights(r), configured=ids.length>0;
+        const modesOf=v=>Array.isArray(v?.attributes?.supported_color_modes)?v.attributes.supported_color_modes:[];
+        const liveEntries=ids.map(id=>({id,v:this._entity(id)})).filter(({v})=>['on','off'].includes(v?.state));
+        const onEntries=liveEntries.filter(({v})=>v.state==='on');
+        const available=liveEntries.length>0, on=onEntries.length>0;
+        const lightEntries=liveEntries.filter(({id})=>entityDomain(id)==='light');
+        const onLightEntries=lightEntries.filter(({v})=>v.state==='on');
+        const dimmer=lightEntries.some(({v})=>modesOf(v).some(x=>HA_DIM.includes(x)));
+        const rgb=lightEntries.some(({v})=>modesOf(v).some(x=>HA_RGB.includes(x)));
+        const dimLevels=onLightEntries.filter(({v})=>modesOf(v).some(x=>HA_DIM.includes(x))&&Number.isFinite(v.attributes?.brightness)).map(({v})=>percent(v.attributes.brightness/255*100)).filter(n=>n!==null);
+        const level=dimLevels.length?Math.round(dimLevels.reduce((s,n)=>s+n,0)/dimLevels.length):(!on&&ids.length===1?percent(liveEntries[0]?.v?.attributes?.brightness/255*100)??76:76);
+        const hasRgb=v=>Array.isArray(v?.attributes?.rgb_color)&&v.attributes.rgb_color.length===3&&v.attributes.rgb_color.every(Number.isFinite);
+        const rgbSource=(onLightEntries.find(({v})=>hasRgb(v))||lightEntries.find(({v})=>hasRgb(v)))?.v?.attributes?.rgb_color;
+        const actualRgb=rgbSource?rgbSource.map(x=>Math.max(0,Math.min(255,Math.round(x)))):null;
+        const color=actualRgb?GENIE_SHADES.map(x=>x[1].slice(1).match(/../g).map(v=>parseInt(v,16))).map(c=>c.reduce((sum,x,i)=>sum+(x-actualRgb[i])**2,0)).reduce((min,n,i,all)=>n<all[min]?i:min,0):0;
+        const devices=this._devices(r);
         devices.filter(d=>entityDomain(d)==='cover').forEach(d=>coverIDs.add(d));
-        rooms[r.id]={kind:r.kind==='fan'?'fan':'light',key:id,configured:Boolean(id),on:v?.state==='on',available:['on','off'].includes(v?.state),level:percent(a.brightness/255*100)??76,color,actualRgb,rgb:light&&modes.some(x=>HA_RGB.includes(x)),dimmer:light&&modes.some(x=>HA_DIM.includes(x)),devices:devices.map(id=>this._format(id,this._entity(id)))};
+        rooms[r.id]={kind:r.kind==='fan'?'fan':'light',key:ids.length?ids.join(','):null,configured,on,available,level,color,actualRgb,rgb,dimmer,devices:devices.map(id=>this._format(id,this._entity(id)))};
       }
       unplaced[f.id]=[...coverIDs].filter(id=>id&&!positioned.has(id)).map(id=>this._coverState(id));
       for(const s of f.shutters){const id=this._shutterID(s);if(id)shutters[s.id]=this._coverState(id);}
-      for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),...(f.nowPlaying&&d==='media_player'?{music:this._nowPlaying(v)}:{}),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:v?.state==='on'};}
+      for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),...(f.nowPlaying&&d==='media_player'?{music:this._nowPlaying(v)}:{}),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:d==='cover'?['open','opening'].includes(v?.state):v?.state==='on'};}
       scenes[f.id]=this._scenes(f).map(({id,name,icon})=>{const v=this._entity(id), formatted=this._format(id,v);return {...formatted,key:id,name:name||formatted.name,icon,available:quickReady(id,v)}});
     }
-    this._dashboard.update({rooms,unplaced,shutters,placements,scenes,online:Boolean(this._hass&&this._hass.connected!==false),force});
+    const isNight=this._hass?.states?.['sun.sun']?.state==='below_horizon';
+    this._dashboard.update({rooms,unplaced,shutters,placements,scenes,isNight,online:Boolean(this._hass&&this._hass.connected!==false),force});
   }
   async _act(r,action,value){
-    const id=this._light(r), v=this._entity(id), domain=entityDomain(id);if(!this._canAct()||!['on','off'].includes(v?.state))return;
-    if(action==='toggle')return this._hass.callService(domain,'toggle',{entity_id:id});
-    if(domain!=='light')return;
-    const modes=Array.isArray(v.attributes?.supported_color_modes)?v.attributes.supported_color_modes:[];
-    if(action==='color'&&modes.some(x=>HA_RGB.includes(x))&&GENIE_SHADES[value])return this._hass.callService('light','turn_on',{entity_id:id,rgb_color:GENIE_SHADES[value][1].slice(1).match(/../g).map(x=>parseInt(x,16))});
-    if(action==='brightness'&&modes.some(x=>HA_DIM.includes(x))&&percent(value)!==null)return this._hass.callService('light','turn_on',{entity_id:id,brightness_pct:Math.max(1,percent(value))});
+    const ids=this._lights(r), liveEntries=ids.map(id=>({id,v:this._entity(id),domain:entityDomain(id)})).filter(({v})=>['on','off'].includes(v?.state));
+    if(!this._canAct()||!liveEntries.length)return;
+    if(action==='toggle'){
+      if(ids.length===1)return this._hass.callService(liveEntries[0].domain,'toggle',{entity_id:liveEntries[0].id});
+      const onEntries=liveEntries.filter(({v})=>v.state==='on');
+      const service=onEntries.length?'turn_off':'turn_on', targets=onEntries.length?onEntries:liveEntries;
+      const byDomain=new Map();
+      for(const {id,domain} of targets){const list=byDomain.get(domain)||[];list.push(id);byDomain.set(domain,list);}
+      await Promise.all([...byDomain].map(([domain,list])=>this._hass.callService(domain,service,{entity_id:list.length===1?list[0]:list})));
+      return;
+    }
+    const modesOf=v=>Array.isArray(v.attributes?.supported_color_modes)?v.attributes.supported_color_modes:[];
+    if(action==='color'&&GENIE_SHADES[value]){
+      const targets=liveEntries.filter(({domain,v})=>domain==='light'&&modesOf(v).some(x=>HA_RGB.includes(x))).map(({id})=>id);
+      if(targets.length)return this._hass.callService('light','turn_on',{entity_id:targets.length===1?targets[0]:targets,rgb_color:GENIE_SHADES[value][1].slice(1).match(/../g).map(x=>parseInt(x,16))});
+    }
+    if(action==='brightness'&&percent(value)!==null){
+      const targets=liveEntries.filter(({domain,v})=>domain==='light'&&modesOf(v).some(x=>HA_DIM.includes(x))).map(({id})=>id);
+      if(targets.length)return this._hass.callService('light','turn_on',{entity_id:targets.length===1?targets[0]:targets,brightness_pct:Math.max(1,percent(value))});
+    }
   }
 }
 if(!customElements.get('genie-floorplan'))customElements.define('genie-floorplan',GenieFloorplan);

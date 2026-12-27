@@ -1,9 +1,10 @@
 // Display state is client-only. Nothing in this module reads or writes a map package.
-const GD_COPY={en:{title:'Display settings',enter:'Full screen',exit:'Exit full screen',expand:'Expand in this window',unexpand:'Exit expanded view',wall:'Wall tablet mode',autohide:'Hide toolbars when idle',idle:'Seconds before hiding',floors:'Show floor switcher',markers:'Marker size',opacity:'Bar background opacity',local:'Settings apply to this browser, user and map.',limited:'Browser and app controls may remain visible.',failed:'Expanded view is unavailable here.'},he:{title:'הגדרות תצוגה',enter:'מסך מלא',exit:'יציאה ממסך מלא',expand:'הרחבה בחלון',unexpand:'יציאה מתצוגה מורחבת',wall:'מצב טאבלט קיר',autohide:'הסתרת סרגלים בחוסר פעילות',idle:'שניות עד להסתרה',floors:'הצגת בורר קומות',markers:'גודל סמנים',opacity:'אטימות רקע הסרגלים',local:'ההגדרות חלות בדפדפן הזה, למשתמש ולמפה הנוכחיים.',limited:'סרגלי הדפדפן או האפליקציה עשויים להישאר גלויים.',failed:'תצוגה מורחבת אינה זמינה כאן.'}};
-const GD_DEFAULT={wall:false,hide:null,seconds:10,floors:true,scale:100,opacity:100};
+const GD_COPY={en:{title:'Display settings',enter:'Full screen',exit:'Exit full screen',expand:'Expand in this window',unexpand:'Exit expanded view',wall:'Wall tablet mode',autohide:'Hide toolbars when idle',idle:'Seconds before hiding',floors:'Show floor switcher',markers:'Marker size',opacity:'Bar background opacity',ambient:'Map lighting',ambientAuto:'Auto (Sun)',ambientDay:'Day',ambientNight:'Night',local:'Settings apply to this browser, user and map.',limited:'Browser and app controls may remain visible.',failed:'Expanded view is unavailable here.'},he:{title:'הגדרות תצוגה',enter:'מסך מלא',exit:'יציאה ממסך מלא',expand:'הרחבה בחלון',unexpand:'יציאה מתצוגה מורחבת',wall:'מצב טאבלט קיר',autohide:'הסתרת סרגלים בחוסר פעילות',idle:'שניות עד להסתרה',floors:'הצגת בורר קומות',markers:'גודל סמנים',opacity:'אטימות רקע הסרגלים',ambient:'אווירת מפה',ambientAuto:'אוטומטי (שמש)',ambientDay:'יום',ambientNight:'לילה',local:'ההגדרות חלות בדפדפן הזה, למשתמש ולמפה הנוכחיים.',limited:'סרגלי הדפדפן או האפליקציה עשויים להישאר גלויים.',failed:'תצוגה מורחבת אינה זמינה כאן.'}};
+const GD_AMBIENT=['auto','day','night'];
+const GD_DEFAULT={wall:false,hide:null,seconds:10,floors:true,scale:100,opacity:100,ambient:'auto'};
 function genieDisplayPrefs(input){
   const o=input&&typeof input==='object'?input:{}, bounded=(k,a,b)=>Number.isInteger(o[k])?Math.max(a,Math.min(b,o[k])):GD_DEFAULT[k];
-  return {wall:o.wall===true,hide:typeof o.hide==='boolean'?o.hide:null,seconds:bounded('seconds',3,300),floors:o.floors!==false,scale:bounded('scale',75,130),opacity:bounded('opacity',0,100)};
+  return {wall:o.wall===true,hide:typeof o.hide==='boolean'?o.hide:null,seconds:bounded('seconds',3,300),floors:o.floors!==false,scale:bounded('scale',75,130),opacity:bounded('opacity',0,100),ambient:GD_AMBIENT.includes(o.ambient)?o.ambient:GD_DEFAULT.ambient};
 }
 function genieDisplayKey(scope){
   if(!scope)return null;
@@ -13,7 +14,7 @@ function genieDisplayKey(scope){
   for(const ch of JSON.stringify(scope)){const c=ch.codePointAt(0);a=Math.imul(a^c,16777619);b=Math.imul(b^c,0x85ebca6b);b^=b>>>13;}
   return `genie.display.v1.${(a>>>0).toString(16)}${(b>>>0).toString(16).padStart(8,'0')}`;
 }
-function mountGenieDisplay(root,{shell,dialog,language,scope,on,fit,openSettings,icon,activity}){
+function mountGenieDisplay(root,{shell,dialog,language,scope,on,fit,openSettings,icon,activity,hasNight=false,onAmbient}){
   const c=GD_COPY[language]||GD_COPY.en, key=genieDisplayKey(scope), by=id=>root.getElementById(id), doc=shell.ownerDocument, win=doc.defaultView, v=win.visualViewport;
   const full=by('gc-fullscreen'), overlay=by('gc-viewport'), top=shell.querySelector('.gc-top'), bottom=by('gc-bottom'), rail=by('gc-floors');
   let prefs=genieDisplayPrefs(), timer=0, frame=0, nativeDenied=false, pending=false, disposed=false;
@@ -95,19 +96,22 @@ function mountGenieDisplay(root,{shell,dialog,language,scope,on,fit,openSettings
   on(root,'change',e=>{
     const {target:t}=e,k=t.dataset.displayPref;
     if(!k||!Object.hasOwn(GD_DEFAULT,k))return;
-    prefs=genieDisplayPrefs({...prefs,[k]:t.type==='checkbox'?t.checked:Number(t.value)});
+    const val=t.type==='checkbox'?t.checked:t.tagName==='SELECT'?t.value:Number(t.value);
+    prefs=genieDisplayPrefs({...prefs,[k]:val});
     try{if(key)win.localStorage.setItem(key,JSON.stringify(prefs));}catch{}
     if(t.type!=='checkbox')t.value=prefs[k];
     const out=by(`gc-display-out-${k}`);if(out)out.value=prefs[k]+'%';
     if(k==='wall')by('gc-display-hide').checked=prefs.hide??prefs.wall;
     update();
+    if(k==='ambient'&&typeof onAmbient==='function')onAmbient(prefs.ambient);
   });
   on(root,'input',e=>{const out=by(`gc-display-out-${e.target.dataset.displayPref}`);if(out)out.value=e.target.value+'%';});
   function settings(){
     const check=(k,label,value)=>`<label><input type="checkbox" id="gc-display-${k}" data-display-pref="${k}" ${value?'checked':''}>${label}</label>`;
     const range=(k,label,min,max)=>`<label><span>${label}</span><input type="range" data-display-pref="${k}" min="${min}" max="${max}" value="${prefs[k]}"><output id="gc-display-out-${k}">${prefs[k]}%</output></label>`;
-    return `<div class="gc-display-settings">${native()||fallback()?`<button type="button" id="gc-settings-fullscreen">${fullscreenLabel()}</button>`:''}${check('wall',c.wall,prefs.wall)}${check('hide',c.autohide,prefs.hide??prefs.wall)}<label>${c.idle}<input type="number" inputmode="numeric" data-display-pref="seconds" min="3" max="300" value="${prefs.seconds}" required></label>${check('floors',c.floors,prefs.floors)}${range('scale',c.markers,75,130)}${range('opacity',c.opacity,0,100)}<p>${c.local}</p><p>${c.limited}</p></div>`;
+    const ambient=hasNight?`<label><span>${c.ambient}</span><select id="gc-display-ambient" data-display-pref="ambient">${[['auto',c.ambientAuto],['day',c.ambientDay],['night',c.ambientNight]].map(([v,l])=>`<option value="${v}"${prefs.ambient===v?' selected':''}>${l}</option>`).join('')}</select></label>`:'';
+    return `<div class="gc-display-settings">${native()||fallback()?`<button type="button" id="gc-settings-fullscreen">${fullscreenLabel()}</button>`:''}${ambient}${check('wall',c.wall,prefs.wall)}${check('hide',c.autohide,prefs.hide??prefs.wall)}<label>${c.idle}<input type="number" inputmode="numeric" data-display-pref="seconds" min="3" max="300" value="${prefs.seconds}" required></label>${check('floors',c.floors,prefs.floors)}${range('scale',c.markers,75,130)}${range('opacity',c.opacity,0,100)}<p>${c.local}</p><p>${c.limited}</p></div>`;
   }
   update();
-  return {copy:c,settings,wake,closeFullscreen,dispose(){disposed=true;clearTimeout(timer);win.cancelAnimationFrame(frame);ro?.disconnect();if(overlay.open){overlay.before(shell);overlay.close();}if(nativeOpen())void doc.exitFullscreen().catch(()=>{});}};
+  return {copy:c,settings,wake,ambient:()=>prefs.ambient,closeFullscreen,dispose(){disposed=true;clearTimeout(timer);win.cancelAnimationFrame(frame);ro?.disconnect();if(overlay.open){overlay.before(shell);overlay.close();}if(nativeOpen())void doc.exitFullscreen().catch(()=>{});}};
 }

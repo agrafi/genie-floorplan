@@ -118,6 +118,35 @@
         },
         "feather": {
           "$ref": "#/$defs/percent"
+        },
+        "icon": {
+          "enum": [
+            "light",
+            "shade",
+            "curtain",
+            "fan",
+            "switch",
+            "heat",
+            "water",
+            "gate",
+            "climate",
+            "media",
+            "sensor",
+            "lock",
+            "camera",
+            "vacuum",
+            "scene",
+            "device"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "auto",
+            "light",
+            "fan",
+            "switch",
+            "device"
+          ]
         }
       },
       "required": [
@@ -126,6 +155,78 @@
         "x",
         "y",
         "maskAsset"
+      ],
+      "additionalProperties": false
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "x": {
+          "$ref": "#/$defs/percent"
+        },
+        "y": {
+          "$ref": "#/$defs/percent"
+        },
+        "effect": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/percent"
+          }
+        },
+        "kind": {
+          "enum": [
+            "auto",
+            "light",
+            "fan",
+            "switch",
+            "device"
+          ]
+        },
+        "icon": {
+          "enum": [
+            "light",
+            "shade",
+            "curtain",
+            "fan",
+            "switch",
+            "heat",
+            "water",
+            "gate",
+            "climate",
+            "media",
+            "sensor",
+            "lock",
+            "camera",
+            "vacuum",
+            "scene",
+            "device"
+          ]
+        },
+        "category": {
+          "enum": [
+            "lights",
+            "climate",
+            "media",
+            "utilities"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "x",
+        "y",
+        "effect",
+        "kind",
+        "icon"
       ],
       "additionalProperties": false
     },
@@ -168,6 +269,45 @@
       ],
       "additionalProperties": false
     },
+    "zone": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "nameEn": {
+          "$ref": "#/$defs/text"
+        },
+        "x": {
+          "$ref": "#/$defs/percent"
+        },
+        "y": {
+          "$ref": "#/$defs/percent"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 100
+        },
+        "height": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
     "floor": {
       "type": "object",
       "properties": {
@@ -186,6 +326,27 @@
         "image": {
           "$ref": "#/$defs/key"
         },
+        "nightImage": {
+          "$ref": "#/$defs/key"
+        },
+        "sourceSize": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192
+          }
+        },
+        "nowPlaying": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/percent"
+          }
+        },
         "rooms": {
           "type": "array",
           "minItems": 1,
@@ -199,6 +360,20 @@
             "$ref": "#/$defs/shutter"
           },
           "maxItems": 24
+        },
+        "placements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/placement"
+          },
+          "maxItems": 128
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/zone"
+          },
+          "maxItems": 8
         }
       },
       "required": [
@@ -250,8 +425,32 @@
             "$ref": "#/$defs/key"
           },
           "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:light|switch)\\.[a-z0-9_]+$"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:light|switch)\\.[a-z0-9_]+$"
+                }
+              }
+            ]
+          }
+        },
+        "placements": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
             "type": "string",
-            "pattern": "^(?:light|switch)\\.[a-z0-9_]+$"
+            "pattern": "^(?:cover|climate|media_player|vacuum|lock|camera|sensor|binary_sensor|light|switch|fan|scene)\\.[a-z0-9_]+$"
           }
         },
         "covers": {
@@ -323,8 +522,12 @@
                       "enum": [
                         "light",
                         "shade",
+                        "curtain",
                         "fan",
                         "switch",
+                        "heat",
+                        "water",
+                        "gate",
                         "climate",
                         "media",
                         "sensor",

@@ -1,6 +1,6 @@
 const VE_COPY={
- en:{relocate:'Place by tapping',relocateEffect:'Place effect by tapping',moveHint:'Tap the map to move this point.',add:'Add',save:'Save',search:'Search devices',properties:'Properties',close:'Close',floorSettings:'Floor and background',roomSettings:'Rooms and devices',packageSettings:'Import, export and access',layoutPreview:'Open layout preview',undo:'Undo',redo:'Redo',pan:'Pan',place:'Place on map',source:'Source image',device:'Device',entity:'Entity',icon:'Icon',kind:'Device type',coords:'Control position',effect:'Effect position',endpointA:'Window endpoint A',endpointB:'Window endpoint B',angle:'Window angle',length:'Window length',effectMove:'Move effect',endpoints:'Set window ends',chooseEndA:'Tap the first end of the window.',chooseEndB:'Tap the other end of the window.',placeHint:'Tap the map where the control should go.',duplicate:'This entity already has a control on this floor.',noEntity:'Choose a device first.',settings:'Map settings, room shapes and access',background:'Replace background',fit:'Fit',zoomIn:'Zoom in',zoomOut:'Zoom out',preview:'Simulate state',previewStop:'Stop simulation',off:'Off',on:'On',shadePosition:'Shade opening',simulation:'Preview only. No commands are sent.',selected:'Selected on map',floor:'Floor plan',idle:'Select a control on the image.',position:'Position',placeholder:'Choose an entity',remove:'Remove placement',shortKeys:'Arrow keys move one source pixel. Shift + arrows move ten.',setting:'Map settings',style:{auto:'Automatic',light:'Light',fan:'Fan',switch:'Switch',device:'Other device',shade:'Shade',climate:'Climate',media:'Media',sensor:'Sensor',lock:'Lock',camera:'Camera',vacuum:'Vacuum',scene:'Scene'}},
- he:{relocate:'מקם בלחיצה',relocateEffect:'מקם אפקט בלחיצה',moveHint:'לחץ על המפה במיקום החדש.',add:'הוסף',save:'שמור',search:'חיפוש מכשירים',properties:'מאפיינים',close:'סגור',floorSettings:'קומה ורקע',roomSettings:'חדרים ומכשירים',packageSettings:'ייבוא, ייצוא והרשאות',layoutPreview:'פתח תצוגת מפה',undo:'ביטול',redo:'שחזור',pan:'הזזה',place:'הצב על המפה',source:'תמונת מקור',device:'מכשיר',entity:'ישות',icon:'סמל',kind:'סוג מכשיר',coords:'מיקום הכפתור',effect:'מיקום האפקט',endpointA:'קצה א׳ של החלון',endpointB:'קצה ב׳ של החלון',angle:'זווית החלון',length:'אורך החלון',effectMove:'הזז אפקט',endpoints:'סמן קצות חלון',chooseEndA:'לחץ על הקצה הראשון של החלון.',chooseEndB:'לחץ על הקצה השני של החלון.',placeHint:'לחץ על המפה במקום שבו תרצה את הכפתור.',duplicate:'לישות הזאת כבר יש כפתור בקומה.',noEntity:'בחר קודם מכשיר.',settings:'הגדרות מפה, צורות חדרים והרשאות',background:'החלפת רקע',fit:'התאמה',zoomIn:'הגדל',zoomOut:'הקטן',preview:'הדמיית מצב',previewStop:'סיום הדמיה',off:'כבוי',on:'פעיל',shadePosition:'פתיחת התריס',simulation:'הדמיה בלבד. לא נשלחות פקודות.',selected:'נבחר במפה',floor:'תוכנית קומה',idle:'בחר כפתור בתמונה.',position:'מיקום',placeholder:'בחירת ישות',remove:'הסר מהמפה',shortKeys:'חץ מזיז פיקסל אחד בתמונת המקור. שיפט וחץ מזיזים עשרה.',setting:'הגדרות המפה',style:{auto:'אוטומטי',light:'תאורה',fan:'ונטה',switch:'מתג',device:'מכשיר אחר',shade:'תריס',climate:'מיזוג',media:'מדיה',sensor:'חיישן',lock:'מנעול',camera:'מצלמה',vacuum:'שואב',scene:'תרחיש'}}
+ en:{relocate:'Place by tapping',relocateEffect:'Place effect by tapping',moveHint:'Tap the map to move this point.',add:'Add',save:'Save',search:'Search devices',properties:'Properties',close:'Close',floorSettings:'Floor and background',roomSettings:'Rooms and devices',packageSettings:'Import, export and access',layoutPreview:'Open layout preview',undo:'Undo',redo:'Redo',pan:'Pan',place:'Place on map',source:'Source image',device:'Device',entity:'Entity',icon:'Icon',kind:'Device type',coords:'Control position',effect:'Effect position',endpointA:'Window endpoint A',endpointB:'Window endpoint B',angle:'Window angle',length:'Window length',effectMove:'Move effect',endpoints:'Set window ends',chooseEndA:'Tap the first end of the window.',chooseEndB:'Tap the other end of the window.',placeHint:'Tap the map where the control should go.',duplicate:'This entity already has a control on this floor.',noEntity:'Choose a device first.',settings:'Map settings, room shapes and access',background:'Replace background',fit:'Fit',zoomIn:'Zoom in',zoomOut:'Zoom out',preview:'Simulate state',previewStop:'Stop simulation',off:'Off',on:'On',shadePosition:'Shade opening',simulation:'Preview only. No commands are sent.',selected:'Selected on map',floor:'Floor plan',idle:'Select a control on the image.',position:'Position',placeholder:'Choose an entity',remove:'Remove placement',shortKeys:'Arrow keys move one source pixel. Shift + arrows move ten.',setting:'Map settings',style:{auto:'Automatic',light:'Light',fan:'Fan',switch:'Switch',device:'Other device',shade:'Shade',curtain:'Curtain',heat:'Heating',water:'Irrigation',gate:'Gate',climate:'Climate',media:'Media',sensor:'Sensor',lock:'Lock',camera:'Camera',vacuum:'Vacuum',scene:'Scene'}},
+ he:{relocate:'מקם בלחיצה',relocateEffect:'מקם אפקט בלחיצה',moveHint:'לחץ על המפה במיקום החדש.',add:'הוסף',save:'שמור',search:'חיפוש מכשירים',properties:'מאפיינים',close:'סגור',floorSettings:'קומה ורקע',roomSettings:'חדרים ומכשירים',packageSettings:'ייבוא, ייצוא והרשאות',layoutPreview:'פתח תצוגת מפה',undo:'ביטול',redo:'שחזור',pan:'הזזה',place:'הצב על המפה',source:'תמונת מקור',device:'מכשיר',entity:'ישות',icon:'סמל',kind:'סוג מכשיר',coords:'מיקום הכפתור',effect:'מיקום האפקט',endpointA:'קצה א׳ של החלון',endpointB:'קצה ב׳ של החלון',angle:'זווית החלון',length:'אורך החלון',effectMove:'הזז אפקט',endpoints:'סמן קצות חלון',chooseEndA:'לחץ על הקצה הראשון של החלון.',chooseEndB:'לחץ על הקצה השני של החלון.',placeHint:'לחץ על המפה במקום שבו תרצה את הכפתור.',duplicate:'לישות הזאת כבר יש כפתור בקומה.',noEntity:'בחר קודם מכשיר.',settings:'הגדרות מפה, צורות חדרים והרשאות',background:'החלפת רקע',fit:'התאמה',zoomIn:'הגדל',zoomOut:'הקטן',preview:'הדמיית מצב',previewStop:'סיום הדמיה',off:'כבוי',on:'פעיל',shadePosition:'פתיחת התריס',simulation:'הדמיה בלבד. לא נשלחות פקודות.',selected:'נבחר במפה',floor:'תוכנית קומה',idle:'בחר כפתור בתמונה.',position:'מיקום',placeholder:'בחירת ישות',remove:'הסר מהמפה',shortKeys:'חץ מזיז פיקסל אחד בתמונת המקור. שיפט וחץ מזיזים עשרה.',setting:'הגדרות המפה',style:{auto:'אוטומטי',light:'תאורה',fan:'ונטה',switch:'מתג',device:'מכשיר אחר',shade:'תריס',curtain:'וילון',heat:'חימום',water:'השקיה',gate:'שער',climate:'מיזוג',media:'מדיה',sensor:'חיישן',lock:'מנעול',camera:'מצלמה',vacuum:'שואב',scene:'תרחיש'}}
 };
 const VE_INVENTORY={en:{title:'Devices',all:'All',placed:'On map',linked:'Linked, no pin',unmapped:'Not mapped',labels:'Show switch names on the map',empty:'No matching devices',unknown:'Device no longer reported by Home Assistant',show:'Select on the map'},he:{title:'מכשירים',all:'הכול',placed:'על המפה',linked:'משויך, ללא סמן',unmapped:'טרם מופה',labels:'הצג שמות מתגים על המפה',empty:'אין מכשירים מתאימים',unknown:'המכשיר לא מופיע כעת ב־Home Assistant',show:'בחר במפה'}};
 const VE_GLYPHS={list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',undo:'<path d="m8 5-5 5 5 5M3 10h11a5 5 0 0 1 0 10h-3"/>',redo:'<path d="m16 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h3"/>',eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-2.5 6-6 6h-2a5 5 0 0 1-4-2l-4-5a1.5 1.5 0 0 1 2.4-1.8L8 14"/>',settings:'<path d="M4 7h16M4 12h16M4 17h16M8 4v6m8-1v6m-5-1v6"/>',room:'<path d="M4 4h16v16H4zM4 13h6m6 0h4M13 4v5"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',fit:'<path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"/>'};
@@ -44,8 +44,9 @@ const visualEditorMethods={
  },
  veList(){const f=this.floor;if(!f)return [];return [...f.rooms.map(item=>({key:`room:${item.id}`,item,group:'room'})),...(f.shutters||[]).map(item=>({key:`shade:${item.id}`,item,group:'shade'})),...(f.placements||[]).map(item=>({key:`device:${item.id}`,item,group:'device'}))];},
  veSelected(){return this.veList().find(x=>x.key===this.veSelection)??null;},
- veBinding(row){return this.draft.bindings[veBindingGroup[row.group]]?.[row.item.id];},
- veAssigned(row){return veBindingDomains[row.group].includes(entityDomain(this.veBinding(row)));},
+ veBindings(row){const raw=this.draft.bindings[veBindingGroup[row.group]]?.[row.item.id];return Array.isArray(raw)?raw:typeof raw==='string'?[raw]:[];},
+ veBinding(row){return this.veBindings(row)[0];},
+ veAssigned(row){const ids=this.veBindings(row);return ids.length>0&&ids.every(id=>veBindingDomains[row.group].includes(entityDomain(id)));},
  veVisibleRows(){return this.veList().filter(row=>this.veLive||this.veSimulation?this.veAssigned(row):!this.veUnassigned||!this.veAssigned(row));},
  veSetLive(next){
   if(next&&(!this.floor||this.saving||this.viewerBusy||this.veGesture||this.mode!=='marker'||!this.veSessionReady()))return;
@@ -66,9 +67,19 @@ const visualEditorMethods={
  veUpdateLive(){const el=this.shadowRoot.getElementById('ve-live-state');if(!el)return;const row=this.veList().find(r=>r.key===this.veLiveRow);const text=row?`${this.veName(row)}: ${this.veLiveText(row)}`:VE_CHECK[this.lang].how;if(el.textContent!==text)el.textContent=text;},
  async veActLive(row){
   if(!this.veLive||!row||!this.veSessionReady()||!this.veAssigned(row))return;
-  const h=this._hass,id=this.veBinding(row),domain=entityDomain(id),value=veBound(this,id),seq=this.seq,epoch=this.veLiveEpoch;
+  const h=this._hass,ids=this.veBindings(row),id=ids[0],domain=entityDomain(id),value=veBound(this,id),seq=this.seq,epoch=this.veLiveEpoch;
   this.veLiveRow=row.key;this.veUpdateLive();this.notice('');
   try{
+   if(ids.length>1){
+    const liveEntries=ids.map(eid=>({id:eid,domain:entityDomain(eid),v:veBound(this,eid)})).filter(({v})=>['on','off'].includes(v?.state));
+    if(!liveEntries.length)return;
+    const onEntries=liveEntries.filter(({v})=>v.state==='on');
+    const service=onEntries.length?'turn_off':'turn_on', targets=onEntries.length?onEntries:liveEntries;
+    const byDomain=new Map();
+    for(const {id:eid,domain:d} of targets){const list=byDomain.get(d)||[];list.push(eid);byDomain.set(d,list);}
+    await Promise.all([...byDomain].map(([d,list])=>h.callService(d,service,{entity_id:list.length===1?list[0]:list})));
+    return;
+   }
    if(domain==='scene'&&sceneReady(value)){await h.callService('scene','turn_on',{entity_id:id});return;}
    if(!live(value))return;
    if(['light','switch','fan'].includes(domain)){if(['on','off'].includes(value.state))await h.callService(domain,'toggle',{entity_id:id});return;}
@@ -91,7 +102,8 @@ const visualEditorMethods={
   const name=id=>String(states[id]?.attributes?.friendly_name??id);
   for(const [floorIx,f] of d.scene.floors.entries()){
    for(const [section,group,items] of [['lights','room',f.rooms],['shutters','shade',f.shutters??[]],['placements','device',f.placements??[]]])for(const item of items){
-    const id=d.bindings[section]?.[item.id];if(!id)continue;placed.add(id);rows.push({id,name:name(id),alias:item.name,floor:f.label,floorIx,key:`${group}:${item.id}`,status:'placed'});
+    const raw=d.bindings[section]?.[item.id];if(!raw)continue;
+    for(const id of Array.isArray(raw)?raw:[raw]){placed.add(id);rows.push({id,name:name(id),alias:item.name,floor:f.label,floorIx,key:`${group}:${item.id}`,status:'placed'});}
    }
   }
   for(const id of new Set([...Object.keys(states).filter(id=>GENIE_PLACE_DOMAINS.includes(entityDomain(id))||entityDomain(id)==='cover'),...linked]))if(!placed.has(id))rows.push({id,name:name(id),status:linked.has(id)?'linked':'unmapped'});
@@ -220,7 +232,7 @@ const visualEditorMethods={
  veClient(ev,plane){const r=plane.getBoundingClientRect();return [vePct((ev.clientX-r.left)*100/r.width),vePct((ev.clientY-r.top)*100/r.height)];},
  vePlace(id,p){
   const c=VE_COPY[this.lang], f=this.floor,d=entityDomain(id);if(!d||!f||!this.draft.assets[f.image])return;
-  const existing=this.veList().find(x=>this.veBinding(x)===id);if(existing){this.veChoose(existing);this.veMode='';this.draw();this.notice(c.duplicate);return;}
+  const existing=this.veList().find(x=>this.veBindings(x).includes(id));if(existing){this.veChoose(existing);this.veMode='';this.draw();this.notice(c.duplicate);return;}
   const name=String(veBound(this,id)?.attributes?.friendly_name??id).slice(0,150)||id;
   if(d==='cover'){
    if((f.shutters||[]).length>=24){this.notice(this.t.invalid);return;}
@@ -252,7 +264,7 @@ const visualEditorMethods={
   const out=this.shadowRoot.getElementById('ve-scale');if(out)out.textContent=Math.round(100*this.veZoom)+'%';
  },
  vePreviewState(row){
-  const s=veBound(this,this.veBinding(row)), initial=row.group==='shade'?(Number.isFinite(s?.attributes?.current_position)?percent(s.attributes.current_position):s?.state==='open'?100:0):(s?.state==='on'?1:0);
+  const s=veBound(this,this.veBinding(row)), initial=row.group==='shade'?(Number.isFinite(s?.attributes?.current_position)?percent(s.attributes.current_position):s?.state==='open'?100:0):(this.veBindings(row).some(id=>veBound(this,id)?.state==='on')?1:0);
   return (this.veSimulation?this.veSimStates.get(row.key):undefined)??initial;
  },
  vePaint(){
@@ -289,8 +301,9 @@ const visualEditorMethods={
     if(modes&&kind==='light'&&mask&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(mask)){
      let n=maskNodes.get(row.item.id);maskNodes.delete(row.item.id);
      if(!n){n=genieMask(row.item.id,mask);paint.prepend(n);}else if(n._genieMaskAsset!==mask){n._genieMaskAsset=mask;n.style.setProperty('--gc-mask',`url(${mask})`);}
-     const entity=this.veBinding(row),liveState=veBound(this,entity), a=liveState?.attributes, simulated=this.veSimulation&&this.veSimStates.has(row.key), known=simulated||['on','off'].includes(liveState?.state);
-     const tint=entityDomain(entity)==='light'&&a?.supported_color_modes?.some?.(m=>HA_RGB.includes(m))?a.rgb_color:null;
+     const ids=this.veBindings(row),liveStates=ids.map(eid=>({id:eid,s:veBound(this,eid)})).filter(({s})=>['on','off'].includes(s?.state)), simulated=this.veSimulation&&this.veSimStates.has(row.key), known=simulated||liveStates.length>0;
+     const rgbHit=liveStates.find(({id:eid,s})=>entityDomain(eid)==='light'&&s.state==='on'&&s.attributes?.supported_color_modes?.some?.(m=>HA_RGB.includes(m)))||liveStates.find(({id:eid,s})=>entityDomain(eid)==='light'&&s.attributes?.supported_color_modes?.some?.(m=>HA_RGB.includes(m)));
+     const tint=rgbHit?rgbHit.s.attributes.rgb_color:null;
      geniePaintMask(n,known?(val?'on':'off'):'unknown',tint);
     }
     if(modes&&val&&kind==='fan'){
@@ -298,10 +311,10 @@ const visualEditorMethods={
     }
    }
    const control=node(row,'control',ctrl,this.veIcon(row),'ve-control',this.veName(row));
-   const id=this.veBinding(row),value=veBound(this,id);control.toggleAttribute('data-live-unavailable',this.veLive&&!(entityDomain(id)==='scene'?sceneReady(value):live(value)));
+   const ids=this.veBindings(row),anyLive=ids.some(eid=>{const v=veBound(this,eid);return entityDomain(eid)==='scene'?sceneReady(v):live(v);});control.toggleAttribute('data-live-unavailable',this.veLive&&!anyLive);
    if(modes&&kind==='light'){
-    const bound=this.veBinding(row), reported=veBound(this,bound)?.state;
-    control.dataset.simLight=(this.veSimulation&&this.veSimStates.has(row.key))||['on','off'].includes(reported)?(val?'on':'off'):'unknown';
+    const anyKnown=ids.some(eid=>['on','off'].includes(veBound(this,eid)?.state));
+    control.dataset.simLight=(this.veSimulation&&this.veSimStates.has(row.key))||anyKnown?(val?'on':'off'):'unknown';
    }else delete control.dataset.simLight;
   }
   if(this.veEndpoints.length){const [x,y]=this.veEndpoints[0];shapes.append(editSVG('circle',{cx:x,cy:y,r:.8,fill:'var(--ve-accent)',stroke:'#fff','vector-effect':'non-scaling-stroke'}));}

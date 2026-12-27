@@ -46,7 +46,8 @@ function mountDashboard(root,{scene,assets,adapter=null,language='he',noticeByLa
   }
   function render(focus=null){const c=t(),old=focus||root.activeElement?.id,f=skill(),cv=covers[f.id],floorScenes=scenes[f.id]||[];shell.dataset.mode=view;$('view-overview').setAttribute('aria-pressed',String(view==='overview'));$('view-detail').setAttribute('aria-pressed',String(view==='detail'));$('status').textContent=adapter?(online?c.connected:c.disconnected):c.local;$('floor-name').textContent=label(f,'label');if($('art').getAttribute('src')!==f.src)$('art').src=f.src;$('map').setAttribute('aria-labelledby',`tab${floor}`);
     $('tabs').innerHTML=floors.map((x,i)=>`<button id="tab${i}" role="tab" aria-controls="map" aria-selected="${i===floor}" tabindex="${i===floor?0:-1}" data-floor="${i}" aria-label="${esc(label(x,'label'))}" title="${esc(label(x,'label'))}">${i+1}</button>`).join('');
-    const unbound=i=>(adapter&&state[f.rooms[i].id].configured===false)||(markerBindings&&!['light','switch'].includes(entityDomain(markerBindings.lights?.[f.rooms[i].id]))), missing=i=>adapter?!state[f.rooms[i].id].available:unavailable&&i===0, say=i=>unbound(i)?c.unbound:missing(i)?c.missing:state[f.rooms[i].id].on?c.on:c.off, roomOnly=i=>missing(i)&&state[f.rooms[i].id].devices?.length;
+    const lightBound=v=>(Array.isArray(v)?v:[v]).some(id=>['light','switch'].includes(entityDomain(id)));
+    const unbound=i=>(adapter&&state[f.rooms[i].id].configured===false)||(markerBindings&&!lightBound(markerBindings.lights?.[f.rooms[i].id])), missing=i=>adapter?!state[f.rooms[i].id].available:unavailable&&i===0, say=i=>unbound(i)?c.unbound:missing(i)?c.missing:state[f.rooms[i].id].on?c.on:c.off, roomOnly=i=>missing(i)&&state[f.rooms[i].id].devices?.length;
     const overlay=$('overlay');
     if(overlayFloor!==f.id){overlayFloor=f.id;overlay.replaceChildren(...f.rooms.map(r=>genieMask(r.id,r.mask)));}
     let on=0,miss=0,total=0;
