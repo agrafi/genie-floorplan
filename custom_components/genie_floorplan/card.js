@@ -146,21 +146,21 @@ function genieLitDraw(d,now){
  const p=(now-d.litStart)/GENIE_SHADE_TIME,mix=d.litFrom===null||p>=1?1:p<=0?0:genieShadeEase(p),rgba=d.litOutput.data;
  let any=false;
  for(let i=0,k=3;i<d.litTo.length;i++,k+=4){
-  const a=mix===1?d.litTo[i]:Math.round(d.litFrom[i]+(d.litTo[i]-d.litFrom[i])*mix);
+  const raw=mix===1?d.litTo[i]:Math.round(d.litFrom[i]+(d.litTo[i]-d.litFrom[i])*mix);
+  // Clamp sub-threshold alpha (1..5) to 0 to avoid premultiplied-alpha white fringe on mobile/Mali GPUs.
+  const a=raw<6?0:raw;
   rgba[k]=a;if(a)any=true;
  }
- const lctx=d.litCtx, lw=d.litCanvas.width, lh=d.litCanvas.height;
+ const lctx=d.litCtx, wctx=d.litWorkCtx, lw=d.litCanvas.width, lh=d.litCanvas.height;
  lctx.clearRect(0,0,lw,lh);
  if(any){
   d.litMaskCtx.putImageData(d.litOutput,0,0);
-  lctx.globalCompositeOperation='source-over';
-  lctx.drawImage(d.litMaskCanvas,0,0,lw,lh);
-  lctx.globalCompositeOperation='source-in';
-  lctx.drawImage(d.dayImg,0,0,lw,lh);
-  lctx.globalCompositeOperation='source-atop';
-  lctx.fillStyle='rgba(255,210,122,0.10)';
-  lctx.fillRect(0,0,lw,lh);
-  lctx.globalCompositeOperation='source-over';
+  wctx.globalCompositeOperation='copy';
+  wctx.drawImage(d.dayTinted,0,0,lw,lh);
+  wctx.globalCompositeOperation='destination-in';
+  wctx.drawImage(d.litMaskCanvas,0,0,lw,lh);
+  wctx.globalCompositeOperation='source-over';
+  lctx.drawImage(d.litWorkCanvas,0,0,lw,lh);
  }
  if(mix<1)d.litFrame=requestAnimationFrame(t=>genieLitDraw(d,t));else d.litFrom=null;
 }
@@ -224,14 +224,22 @@ function genieShadows(layer,daySrc=null){
     const dayImg=await genieDecodeMask(daySrc);
     if(GENIE_DIM_LAYER.get(layer)!==d||!layer.isConnected)return;
     const litCanvas=document.createElement('canvas'), litCtx=litCanvas.getContext('2d');
+    const litWorkCanvas=document.createElement('canvas'), litWorkCtx=litWorkCanvas.getContext('2d');
+    const dayTinted=document.createElement('canvas'), dayTintCtx=dayTinted.getContext('2d');
     const litMaskCanvas=document.createElement('canvas'), litMaskCtx=litMaskCanvas.getContext('2d');
-    if(litCtx&&litMaskCtx){
+    if(litCtx&&litWorkCtx&&dayTintCtx&&litMaskCtx){
      const lScale=Math.min(1,GENIE_LIT_LIMIT/Math.max(dayImg.naturalWidth,dayImg.naturalHeight));
-     litCanvas.width=Math.max(1,Math.round(dayImg.naturalWidth*lScale));
-     litCanvas.height=Math.max(1,Math.round(dayImg.naturalHeight*lScale));
+     const lw=Math.max(1,Math.round(dayImg.naturalWidth*lScale));
+     const lh=Math.max(1,Math.round(dayImg.naturalHeight*lScale));
+     litCanvas.width=litWorkCanvas.width=dayTinted.width=lw;
+     litCanvas.height=litWorkCanvas.height=dayTinted.height=lh;
+     // Pre-bake warm tint once offscreen to avoid per-frame source-atop premultiplied-alpha edge artifacts.
+     dayTintCtx.drawImage(dayImg,0,0,lw,lh);
+     dayTintCtx.fillStyle='rgba(255,210,122,0.10)';
+     dayTintCtx.fillRect(0,0,lw,lh);
      litCanvas.dataset.genieLit='';litCanvas.setAttribute('aria-hidden','true');
      litMaskCanvas.width=width;litMaskCanvas.height=height;
-     d.dayImg=dayImg;d.litCanvas=litCanvas;d.litCtx=litCtx;d.litMaskCanvas=litMaskCanvas;d.litMaskCtx=litMaskCtx;
+     d.dayTinted=dayTinted;d.litCanvas=litCanvas;d.litCtx=litCtx;d.litWorkCanvas=litWorkCanvas;d.litWorkCtx=litWorkCtx;d.litMaskCanvas=litMaskCanvas;d.litMaskCtx=litMaskCtx;
      d.litOutput=litMaskCtx.createImageData(width,height);d.litReady=true;
      canvas.after(litCanvas);layer.setAttribute('data-lit-ready','');
     }
