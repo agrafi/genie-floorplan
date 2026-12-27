@@ -167,7 +167,7 @@
 #np-results button{min-height:50px;gap:10px;padding:9px 12px;justify-content:space-between;overflow-wrap:anywhere}
 #np-results svg{flex:none;color:var(--gc-ink)}
 .gc-plane{transform-origin:center center}
-.gc-plane.is-zooming,.gc-plane.is-zoomed,.gc-stage.is-panning .gc-plane{will-change:transform;backface-visibility:hidden}
+.gc-plane.is-zooming,.gc-stage.is-panning .gc-plane{will-change:transform}
 @media(prefers-reduced-motion:no-preference){.gc-plane.is-zooming{transition:transform 320ms cubic-bezier(.22,1,.36,1)}}
 .gc-stage[data-gc-zoomed],.gc[data-gc-wall] .gc-stage{touch-action:none}
 .gc-stage[data-gc-zoomed]{cursor:grab}.gc-stage[data-gc-zoomed].is-panning{cursor:grabbing}

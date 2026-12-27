@@ -1,7 +1,7 @@
 // Keep the existing footprint of each local mask. In a crossing, shade only once
 // and let a known lit region uncover the pixels it covers. Unknown is neutral.
 // Keep the existing optional RGB tint separate.
-const GENIE_DIM_LAYER=new WeakMap(), GENIE_SHADE_TIME=350, GENIE_SHADE_LIMIT=640, GENIE_LIT_LIMIT=1280;
+const GENIE_DIM_LAYER=new WeakMap(), GENIE_SHADE_TIME=350, GENIE_SHADE_LIMIT=800;
 const genieDecodeMask=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
 function genieReadMask(img,context,width,height){
  context.clearRect(0,0,width,height);context.drawImage(img,0,0,width,height);
@@ -62,24 +62,12 @@ function genieShadeDraw(d,now){
 function genieLitDraw(d,now){
  d.litFrame=0;if(!d.layer.isConnected||GENIE_DIM_LAYER.get(d.layer)!==d||!d.litReady)return;
  const p=(now-d.litStart)/GENIE_SHADE_TIME,mix=d.litFrom===null||p>=1?1:p<=0?0:genieShadeEase(p),rgba=d.litOutput.data;
- let any=false;
  for(let i=0,k=3;i<d.litTo.length;i++,k+=4){
   const raw=mix===1?d.litTo[i]:Math.round(d.litFrom[i]+(d.litTo[i]-d.litFrom[i])*mix);
-  // Clamp sub-threshold alpha (1..5) to 0 to avoid premultiplied-alpha white fringe on mobile/Mali GPUs.
-  const a=raw<6?0:raw;
-  rgba[k]=a;if(a)any=true;
+  // Deterministic software alpha write (no GPU globalCompositeOperation) avoids C/M/Y/K tile corruption on mobile GPUs.
+  rgba[k]=raw<6?0:raw;
  }
- const lctx=d.litCtx, wctx=d.litWorkCtx, lw=d.litCanvas.width, lh=d.litCanvas.height;
- lctx.clearRect(0,0,lw,lh);
- if(any){
-  d.litMaskCtx.putImageData(d.litOutput,0,0);
-  wctx.globalCompositeOperation='copy';
-  wctx.drawImage(d.dayTinted,0,0,lw,lh);
-  wctx.globalCompositeOperation='destination-in';
-  wctx.drawImage(d.litMaskCanvas,0,0,lw,lh);
-  wctx.globalCompositeOperation='source-over';
-  lctx.drawImage(d.litWorkCanvas,0,0,lw,lh);
- }
+ d.litCtx.putImageData(d.litOutput,0,0);
  if(mix<1)d.litFrame=requestAnimationFrame(t=>genieLitDraw(d,t));else d.litFrom=null;
 }
 function genieShadows(layer,daySrc=null){
@@ -112,7 +100,7 @@ function genieShadows(layer,daySrc=null){
  }
  if(previous){cancelAnimationFrame(previous.frame);cancelAnimationFrame(previous.litFrame);previous.canvas.remove();previous.litCanvas?.remove();}
  layer.removeAttribute('data-shadow-ready');layer.removeAttribute('data-lit-ready');
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),scratch=document.createElement('canvas'),read=scratch.getContext('2d',{willReadFrequently:true});
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),scratch=document.createElement('canvas'),read=scratch.getContext('2d',{willReadFrequently:true});
  if(!ctx||!read)return;
  canvas.dataset.genieDim='';canvas.setAttribute('aria-hidden','true');
  const rows=nodes.map(node=>({node,src:node._genieMaskAsset}));
@@ -141,24 +129,18 @@ function genieShadows(layer,daySrc=null){
    try{
     const dayImg=await genieDecodeMask(daySrc);
     if(GENIE_DIM_LAYER.get(layer)!==d||!layer.isConnected)return;
-    const litCanvas=document.createElement('canvas'), litCtx=litCanvas.getContext('2d');
-    const litWorkCanvas=document.createElement('canvas'), litWorkCtx=litWorkCanvas.getContext('2d');
-    const dayTinted=document.createElement('canvas'), dayTintCtx=dayTinted.getContext('2d');
-    const litMaskCanvas=document.createElement('canvas'), litMaskCtx=litMaskCanvas.getContext('2d');
-    if(litCtx&&litWorkCtx&&dayTintCtx&&litMaskCtx){
-     const lScale=Math.min(1,GENIE_LIT_LIMIT/Math.max(dayImg.naturalWidth,dayImg.naturalHeight));
-     const lw=Math.max(1,Math.round(dayImg.naturalWidth*lScale));
-     const lh=Math.max(1,Math.round(dayImg.naturalHeight*lScale));
-     litCanvas.width=litWorkCanvas.width=dayTinted.width=lw;
-     litCanvas.height=litWorkCanvas.height=dayTinted.height=lh;
-     // Pre-bake warm tint once offscreen to avoid per-frame source-atop premultiplied-alpha edge artifacts.
-     dayTintCtx.drawImage(dayImg,0,0,lw,lh);
-     dayTintCtx.fillStyle='rgba(255,210,122,0.10)';
-     dayTintCtx.fillRect(0,0,lw,lh);
+    const litCanvas=document.createElement('canvas'), litCtx=litCanvas.getContext('2d',{willReadFrequently:true});
+    if(litCtx){
+     litCanvas.width=width;litCanvas.height=height;
+     // Pre-render warm-tinted day pixels once into litOutput RGB channels; genieLitDraw updates only alpha bytes!
+     litCtx.drawImage(dayImg,0,0,width,height);
+     litCtx.fillStyle='rgba(255,210,122,0.10)';
+     litCtx.fillRect(0,0,width,height);
+     const litOutput=litCtx.getImageData(0,0,width,height);
+     for(let k=3;k<litOutput.data.length;k+=4)litOutput.data[k]=0;
+     litCtx.putImageData(litOutput,0,0);
      litCanvas.dataset.genieLit='';litCanvas.setAttribute('aria-hidden','true');
-     litMaskCanvas.width=width;litMaskCanvas.height=height;
-     d.dayTinted=dayTinted;d.litCanvas=litCanvas;d.litCtx=litCtx;d.litWorkCanvas=litWorkCanvas;d.litWorkCtx=litWorkCtx;d.litMaskCanvas=litMaskCanvas;d.litMaskCtx=litMaskCtx;
-     d.litOutput=litMaskCtx.createImageData(width,height);d.litReady=true;
+     d.litCanvas=litCanvas;d.litCtx=litCtx;d.litOutput=litOutput;d.litReady=true;
      canvas.after(litCanvas);layer.setAttribute('data-lit-ready','');
     }
    }catch{ /* Keep CSS night reveal fallback if day image cannot be decoded on Canvas. */ }
