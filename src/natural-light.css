@@ -1,12 +1,12 @@
 :host{--genie-lit-glyph:#251b08;--genie-lit-disc:#ffe4a7;--genie-lit-edge:#fff4d7}
 .gc-light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gc-light{-webkit-mask:var(--gc-mask) center / 100% 100%;mask:var(--gc-mask) center / 100% 100%}.gc-light i{position:absolute;inset:0;opacity:0;pointer-events:none}.gc-light i:first-child{background:#000}.gc-light i:last-child{background:var(--gc-tint,transparent)}.gc-light[data-light-state=off] i:first-child{opacity:.50}.gc-light[data-tint=on] i:last-child{opacity:.085}
 @media(prefers-reduced-motion:no-preference){.gc-light i,[data-genie-dim-buf],[data-genie-lit-buf]{transition:opacity 350ms ease}}
-[data-genie-dim-buf],[data-genie-lit-buf],.gc-plane img[data-genie-lit-buf]{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;object-fit:fill}
-.gc-lights [data-genie-lit-buf],[data-genie-lit-buf]{display:none}
+[data-genie-dim-buf],[data-genie-lit-buf]{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+[data-genie-lit-buf]{display:none}
 [data-shadow-ready]>.gc-light>i:first-child{visibility:hidden}
 [data-shadow-ready]>.gc-light[data-tint=off]{display:none}
 [data-gc-ambient=night] [data-genie-dim-buf]{display:none}
-[data-gc-ambient=night] .gc-lights [data-genie-lit-buf],[data-gc-ambient=night] [data-genie-lit-buf]{display:block}
+[data-gc-ambient=night] [data-genie-lit-buf]{display:block}
 [data-gc-ambient=night] [data-shadow-ready]>.gc-light>i:first-child,[data-gc-ambient=night] .gc-light>i:first-child{visibility:visible;background:none;opacity:0}
 [data-gc-ambient=night] .gc-light[data-light-state=off]>i:first-child,[data-gc-ambient=night] .gc-light[data-light-state=unknown]>i:first-child{visibility:hidden;background:none;opacity:0}
 [data-gc-ambient=night] .gc-light[data-light-state=on]>i:first-child{background:var(--gc-day-src) center / 100% 100% no-repeat;opacity:var(--gc-level,1)}

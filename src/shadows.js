@@ -1,21 +1,9 @@
-// Double-buffered day/default canvas dimmer + zero-canvas CPU-composited night <img> reveal.
+// Double-buffered GPU canvas compositor with hardware CSS opacity cross-fade.
 // Keep the existing footprint of each local mask: in a crossing, shade only once
 // and let a known lit region uncover the pixels it covers. Unknown is neutral.
-// Night mode uses a detached software canvas and swaps plain <img> buffers (zero GPU canvas FBOs).
-const GENIE_DIM_LAYER=new WeakMap(), GENIE_DIM_LIMIT=800, GENIE_LIT_LIMIT=960;
+// Zero getImageData/putImageData and zero per-frame JS pixel loops.
+const GENIE_DIM_LAYER=new WeakMap(), GENIE_DIM_LIMIT=800, GENIE_LIT_LIMIT=1280;
 const genieDecodeMask=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
-function genieParseRgb(s){
- if(!s)return null;
- const t=String(s).trim();
- const m=t.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
- if(m)return [Math.max(0,Math.min(255,+m[1])),Math.max(0,Math.min(255,+m[2])),Math.max(0,Math.min(255,+m[3]))];
- const h=t.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
- if(h){
-  const x=h[1].length===3?h[1].replace(/./g,c=>c+c):h[1];
-  return [parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16)];
- }
- return null;
-}
 function genieShadeAmbient(layer){
  return layer.dataset.gcAmbient||layer.closest?.('[data-gc-ambient]')?.dataset.gcAmbient||'default';
 }
@@ -75,117 +63,48 @@ function genieDrawDim(d,instant){
  d.dimActive=genieSwapBuf(d.dimBuf,d.dimActive,'data-genie-dim',instant);
 }
 function genieDrawLit(d,instant){
- const seq=++d.litSeq;
- const lw=d.lw, lh=d.lh, litAlpha=d.litAlpha;
- litAlpha.fill(0);
+ const nextIdx=1-d.litActive, back=d.litBuf[nextIdx], bctx=d.litCtx[nextIdx], lw=back.width, lh=back.height;
+ if(!instant){back.style.transition='none';back.style.opacity='0';}
+ const mctx=d.litMaskCtx;
+ mctx.globalCompositeOperation='source-over';mctx.globalAlpha=1;mctx.clearRect(0,0,lw,lh);
  let anyOn=false;
  const rgbRows=[];
  for(const row of d.rows){
   if(row.node.dataset.lightState!=='on')continue;
+  anyOn=true;
   const lvRaw=parseFloat(row.node.style.getPropertyValue('--gc-level'));
   const level=Number.isFinite(lvRaw)?Math.max(0,Math.min(1,lvRaw)):1;
-  if(level<=0)continue;
-  const m=row.litMask;
-  if(m&&m.x1>=m.x0){
-   const bw=m.x1-m.x0+1, ma=m.alpha;
-   for(let y=m.y0;y<=m.y1;y++){
-    const dstRow=y*lw, srcRow=(y-m.y0)*bw;
-    for(let x=m.x0;x<=m.x1;x++){
-     const raw=ma[srcRow+(x-m.x0)];
-     if(!raw)continue;
-     const a=Math.round(raw*level);
-     if(a>0){
-      anyOn=true;
-      const idx=dstRow+x;
-      if(a>litAlpha[idx])litAlpha[idx]=a;
-     }
+  mctx.globalAlpha=level;mctx.drawImage(row.img,0,0,lw,lh);
+  if(row.node.dataset.tint==='on'){
+   const tint=row.node.style.getPropertyValue('--gc-tint');
+   if(tint)rgbRows.push({img:row.img,tint,level});
+  }
+ }
+ mctx.globalAlpha=1;
+ bctx.globalCompositeOperation='source-over';bctx.globalAlpha=1;bctx.clearRect(0,0,lw,lh);
+ if(anyOn){
+  bctx.drawImage(d.dayTinted,0,0,lw,lh);
+  if(rgbRows.length){
+   if(!d.rgbTmp){d.rgbTmp=document.createElement('canvas');d.rgbTmp.width=lw;d.rgbTmp.height=lh;d.rgbTmpCtx=d.rgbTmp.getContext('2d');}
+   const tctx=d.rgbTmpCtx;
+   if(tctx){
+    for(const {img,tint,level} of rgbRows){
+     tctx.globalCompositeOperation='source-over';tctx.clearRect(0,0,lw,lh);tctx.drawImage(img,0,0,lw,lh);
+     tctx.globalCompositeOperation='source-in';tctx.fillStyle=tint;tctx.fillRect(0,0,lw,lh);
+     bctx.globalCompositeOperation='source-atop';bctx.globalAlpha=.18*level;bctx.drawImage(d.rgbTmp,0,0,lw,lh);
     }
-   }
-   if(row.node.dataset.tint==='on'){
-    const rgb=genieParseRgb(row.node.style.getPropertyValue('--gc-tint'));
-    if(rgb)rgbRows.push({mask:m,rgb,level});
+    bctx.globalAlpha=1;
    }
   }
+  bctx.globalCompositeOperation='destination-in';bctx.drawImage(d.litMask,0,0,lw,lh);
+  bctx.globalCompositeOperation='source-over';
  }
- if(!anyOn){
-  const front=d.litBuf[d.litActive], back=d.litBuf[1-d.litActive];
-  if(instant){
-   front.style.transition='none';back.style.transition='none';
-   front.style.opacity='0';back.style.opacity='0';
-   void front.offsetWidth;
-   front.style.transition='';back.style.transition='';
-  }else{
-   front.style.transition='';back.style.transition='';
-   front.style.opacity='0';back.style.opacity='0';
-  }
-  return;
- }
- const out=d.litOutput.data, day=d.dayPixels, total=lw*lh;
- for(let i=0;i<total;i++){
-  const a=litAlpha[i], p=i<<2;
-  if(a===0){
-   out[p]=0;out[p+1]=0;out[p+2]=0;out[p+3]=0;
-  }else{
-   out[p]=day[p];out[p+1]=day[p+1];out[p+2]=day[p+2];out[p+3]=a;
-  }
- }
- for(const {mask:m,rgb:[tr,tg,tb],level} of rgbRows){
-  const bw=m.x1-m.x0+1, ma=m.alpha, k=.18*level/255;
-  for(let y=m.y0;y<=m.y1;y++){
-   const dstRow=y*lw, srcRow=(y-m.y0)*bw;
-   for(let x=m.x0;x<=m.x1;x++){
-    const raw=ma[srcRow+(x-m.x0)];
-    if(!raw)continue;
-    const p=(dstRow+x)<<2;
-    if(!out[p+3])continue;
-    const t=raw*k, inv=1-t;
-    out[p]=Math.round(out[p]*inv+tr*t);
-    out[p+1]=Math.round(out[p+1]*inv+tg*t);
-    out[p+2]=Math.round(out[p+2]*inv+tb*t);
-   }
-  }
- }
- d.litWorkCtx.putImageData(d.litOutput,0,0);
- const finish=(src,isObjectUrl)=>{
-  if(seq!==d.litSeq||!d.layer.isConnected||GENIE_DIM_LAYER.get(d.layer)!==d){
-   if(isObjectUrl)URL.revokeObjectURL(src);
-   return;
-  }
-  const nextIdx=1-d.litActive, back=d.litBuf[nextIdx];
-  const prevUrl=d.litUrls[nextIdx];
-  if(prevUrl)URL.revokeObjectURL(prevUrl);
-  d.litUrls[nextIdx]=isObjectUrl?src:null;
-  back.src=src;
-  const swap=()=>{
-   if(seq!==d.litSeq||!d.layer.isConnected||GENIE_DIM_LAYER.get(d.layer)!==d)return;
-   if(!instant){back.style.transition='none';back.style.opacity='0';}
-   d.litActive=genieSwapBuf(d.litBuf,d.litActive,'data-genie-lit',instant);
-  };
-  if(typeof back.decode==='function')back.decode().catch(()=>{}).then(swap);
-  else swap();
- };
- if(typeof d.litWork.toBlob==='function'){
-  d.litWork.toBlob(blob=>{
-   if(blob){finish(URL.createObjectURL(blob),true);return;}
-   d.litWork.toBlob(pngBlob=>{
-    if(pngBlob)finish(URL.createObjectURL(pngBlob),true);
-    else finish(d.litWork.toDataURL('image/png'),false);
-   },'image/png');
-  },'image/webp',0.92);
- }else{
-  finish(d.litWork.toDataURL('image/png'),false);
- }
+ d.litActive=genieSwapBuf(d.litBuf,d.litActive,'data-genie-lit',instant);
 }
 function genieCleanup(layer,prev){
  if(!prev)return;
- prev.litSeq=(prev.litSeq||0)+1;
  for(const c of prev.dimBuf)c.remove();
  if(prev.litBuf)for(const c of prev.litBuf)c.remove();
- if(prev.litUrls){
-  for(let i=0;i<prev.litUrls.length;i++){
-   if(prev.litUrls[i]){URL.revokeObjectURL(prev.litUrls[i]);prev.litUrls[i]=null;}
-  }
- }
  layer.removeAttribute('data-shadow-ready');layer.removeAttribute('data-lit-ready');
 }
 function genieShadows(layer,daySrc=null){
@@ -198,14 +117,12 @@ function genieShadows(layer,daySrc=null){
   previous.states=states;
   const ambient=genieShadeAmbient(layer), instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(ambient==='night'){if(previous.litReady)genieDrawLit(previous,instant);return;}
-  previous.litSeq=(previous.litSeq||0)+1;
   genieDrawDim(previous,instant);return;
  }
  genieCleanup(layer,previous);
  const makeBuf=(w,h,attr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.setAttribute(attr,'');c.setAttribute('aria-hidden','true');return c;};
- const makeImgBuf=attr=>{const img=document.createElement('img');img.setAttribute(attr,'');img.alt='';img.setAttribute('aria-hidden','true');img.draggable=false;img.setAttribute('draggable','false');return img;};
  const rows=nodes.map(node=>({node,src:node._genieMaskAsset}));
- const d={layer,rows,daySrc,dimBuf:[],dimCtx:[],dimActive:0,litBuf:null,litUrls:[null,null],litActive:0,litSeq:0,ready:false,litReady:false};
+ const d={layer,rows,daySrc,dimBuf:[],dimCtx:[],dimActive:0,litBuf:null,litCtx:null,litActive:0,ready:false,litReady:false};
  GENIE_DIM_LAYER.set(layer,d);
  const build=async()=>{
   const masks=new Map();let width=0,height=0;
@@ -234,53 +151,22 @@ function genieShadows(layer,daySrc=null){
    try{
     const dayImg=await genieDecodeMask(daySrc);
     if(GENIE_DIM_LAYER.get(layer)!==d||!layer.isConnected)return;
-    if(dayImg.naturalWidth>0&&dayImg.naturalHeight>0){
-     const lw=Math.max(1,Math.min(GENIE_LIT_LIMIT,dayImg.naturalWidth));
-     const lh=Math.max(1,Math.round(dayImg.naturalHeight*(lw/dayImg.naturalWidth)));
-     const litWork=document.createElement('canvas');litWork.width=lw;litWork.height=lh;
-     const litWorkCtx=litWork.getContext('2d',{willReadFrequently:true});
-     const scratch=document.createElement('canvas');scratch.width=lw;scratch.height=lh;
-     const sctx=scratch.getContext('2d',{willReadFrequently:true});
-     if(litWorkCtx&&sctx){
-      litWorkCtx.drawImage(dayImg,0,0,lw,lh);
-      litWorkCtx.fillStyle='rgba(255,210,122,0.10)';
-      litWorkCtx.fillRect(0,0,lw,lh);
-      const dayPixels=new Uint8ClampedArray(litWorkCtx.getImageData(0,0,lw,lh).data);
-      const litMasks=new Map();
-      for(const [src,img] of masks){
-       sctx.clearRect(0,0,lw,lh);
-       sctx.drawImage(img,0,0,lw,lh);
-       const data=sctx.getImageData(0,0,lw,lh).data;
-       let x0=lw,y0=lh,x1=-1,y1=-1;
-       for(let y=0;y<lh;y++){
-        const rowOff=y*lw;
-        for(let x=0;x<lw;x++){
-         if(data[(rowOff+x)*4+3]>0){
-          if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-         }
-        }
-       }
-       let alpha;
-       if(x1>=x0){
-        const bw=x1-x0+1, bh=y1-y0+1;
-        alpha=new Uint8Array(bw*bh);
-        for(let y=y0;y<=y1;y++){
-         const srcRow=y*lw, dstRow=(y-y0)*bw;
-         for(let x=x0;x<=x1;x++)alpha[dstRow+(x-x0)]=data[(srcRow+x)*4+3];
-        }
-       }else{
-        alpha=new Uint8Array(0);
-       }
-       litMasks.set(src,{alpha,x0,y0,x1,y1});
-      }
-      for(const row of rows)row.litMask=litMasks.get(row.src);
-      const l0=makeImgBuf('data-genie-lit-buf'), l1=makeImgBuf('data-genie-lit-buf');
-      d.lw=lw;d.lh=lh;d.litWork=litWork;d.litWorkCtx=litWorkCtx;
-      d.dayPixels=dayPixels;d.litOutput=litWorkCtx.createImageData(lw,lh);d.litAlpha=new Uint8Array(lw*lh);
-      d.litBuf=[l0,l1];d.litUrls=[null,null];d.litActive=0;d.litReady=true;
-      l0.setAttribute('data-genie-lit','');
-      d1.after(l0,l1);layer.setAttribute('data-lit-ready','');
-     }
+    const lScale=Math.min(1,GENIE_LIT_LIMIT/Math.max(dayImg.naturalWidth,dayImg.naturalHeight));
+    const lw=Math.max(1,Math.round(dayImg.naturalWidth*lScale)), lh=Math.max(1,Math.round(dayImg.naturalHeight*lScale));
+    const dayTinted=document.createElement('canvas');dayTinted.width=lw;dayTinted.height=lh;
+    const dtCtx=dayTinted.getContext('2d');
+    const litMask=document.createElement('canvas');litMask.width=lw;litMask.height=lh;
+    const litMaskCtx=litMask.getContext('2d');
+    const l0=makeBuf(lw,lh,'data-genie-lit-buf'), l1=makeBuf(lw,lh,'data-genie-lit-buf');
+    const lc0=l0.getContext('2d'), lc1=l1.getContext('2d');
+    if(dtCtx&&litMaskCtx&&lc0&&lc1){
+     dtCtx.drawImage(dayImg,0,0,lw,lh);
+     dtCtx.fillStyle='rgba(255,210,122,0.10)';
+     dtCtx.fillRect(0,0,lw,lh);
+     d.dayTinted=dayTinted;d.litMask=litMask;d.litMaskCtx=litMaskCtx;
+     d.litBuf=[l0,l1];d.litCtx=[lc0,lc1];d.litActive=0;d.litReady=true;
+     l0.setAttribute('data-genie-lit','');
+     d1.after(l0,l1);layer.setAttribute('data-lit-ready','');
     }
    }catch{ /* Keep CSS night reveal fallback if day image cannot be decoded on Canvas. */ }
   }

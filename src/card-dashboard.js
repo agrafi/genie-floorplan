@@ -1,5 +1,5 @@
 // Compact Home Assistant card. The editor and legacy offline walkthrough keep their own presentation.
-const GENIE_CARD_VERSION = '1.9.1';
+const GENIE_CARD_VERSION = '1.9.2';
 const GENIE_AUDIO_COLORS = ['#34d399', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185', '#fb923c'];
 const GENIE_CARD_COPY = {
   he: {home:'מפת הבית', morning:'בוקר טוב', afternoon:'צהריים טובים', evening:'ערב טוב', night:'לילה טוב', connected:'מחובר', offline:'לא מחובר', lights:'תאורה ותריסים', climate:'מיזוג', media:'מדיה', utilities:'מערכות', options:'עוד', rooms:'כל החדרים', loose:'תריסים ללא מיקום', off:'כבוי', on:'דולק', absent:'לא זמין', open:'פתח', stop:'עצור', close:'סגור', dismiss:'סגור חלונית', position:'אחוז פתיחה',adjustPosition:'גרור מעלה לפתיחה',adjustCurtain:'גרור לפתיחת הווילון',positionUnknown:'אחוז הפתיחה לא ידוע', details:'פרטים נוספים',holdHelp:'לחיצה קצרה להדלקה או לכיבוי, לחיצה ארוכה לפרטים נוספים', empty:'אין פקדים זמינים לחדר הזה.', tools:'שליטה בתצוגה', floor:'בחירת קומה', level:'עוצמה', scenes:'תרחישים', lightsOn:'אורות דולקים', shuttersOpen:'תריסים פתוחים', unplaced:'לא הוגדר מיקום על המפה', shade:'תריס', unknown:'מצב לא ידוע', states:{open:'פתוח',closed:'סגור',opening:'נפתח',closing:'נסגר'}, failed:'הפעולה לא הצליחה', allHome:'כל הבית', zoomIn:'הגדלה', zoomOut:'הקטנה', zoomControls:'אזורי תצוגה וזום', audioGroup:'קבוצת שמע', audioJoined:'מחובר', audioAdd:'הוסף', audioLeave:'נתק אזור זה', audioJoinTo:'הצטרף ל־', audioMore:'שליטה מלאה / עוצמה', audioChoose:'בחר קבוצת שמע', audioJoinedToast:(room,leader)=>`${room} צורף ל־${leader}`, audioLeftToast:room=>`${room} נותק מהקבוצה`},
@@ -113,7 +113,7 @@ function genieDiagnostics(on,scope){
     slow(ms){if(ms>=250)record('Slow render '+Math.round(ms)+'ms');},
     dispose(){record('Map closed');},
     report(){
-      const ver=typeof GENIE_CARD_VERSION==='string'?GENIE_CARD_VERSION:'1.9.1';
+      const ver=typeof GENIE_CARD_VERSION==='string'?GENIE_CARD_VERSION:'1.9.0';
       return 'Genie FloorWish v'+ver+'\n'+(saved?'':'Memory only\n')+rows.slice().reverse().map(([t,event])=>{
         const date=new Date(t);
         return date.toLocaleString('en-GB',{hour12:false})+'  '+event;
