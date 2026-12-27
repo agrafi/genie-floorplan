@@ -117,13 +117,23 @@ const baseFixture = JSON.parse(
     A.equal(await q('#art').evaluate(img => img.getAttribute('src')), await p.evaluate(() => t.daySrc));
     A.equal(await q('[data-room-mask="lounge"]').evaluate(el => el.style.getPropertyValue('--gc-level')), '0.780'); // 0.45 + 0.55*0.60
 
-    // Feature 1B: sun sets => Auto switches to Night ambient mode & single-canvas dual-image reveal
+    // Feature 1B: sun sets => Auto switches to Night ambient mode & zero-canvas <img> dual-image reveal
     await p.evaluate(() => { t.h.states['sun.sun'].state = 'below_horizon'; t.refresh(); });
     A.equal(await q('main.gc').getAttribute('data-gc-ambient'), 'night');
     A.equal(await q('#art').evaluate(img => img.getAttribute('src')), await p.evaluate(() => t.nightSrc));
     A.equal(await q('[data-genie-dim]').evaluate(c => getComputedStyle(c).display), 'none');
     await p.waitForFunction(() => document.querySelector('genie-floorplan').shadowRoot.querySelector('#gc-lights').hasAttribute('data-lit-ready'));
-    A.equal(await q('[data-genie-lit]').evaluate(c => getComputedStyle(c).display), 'block');
+    await p.waitForFunction(() => {
+      const lit = document.querySelector('genie-floorplan').shadowRoot.querySelector('[data-genie-lit]');
+      return lit && lit.tagName === 'IMG' && Boolean(lit.getAttribute('src')) && getComputedStyle(lit).opacity === '1';
+    });
+    const litInfo = await q('[data-genie-lit]').evaluate(el => ({
+      tag: el.tagName,
+      display: getComputedStyle(el).display,
+      objectFit: getComputedStyle(el).objectFit,
+      visibleCanvases: [...el.getRootNode().querySelectorAll('canvas')].filter(c => getComputedStyle(c).display !== 'none').length,
+    }));
+    A.deepEqual(litInfo, { tag: 'IMG', display: 'block', objectFit: 'fill', visibleCanvases: 0 });
     A.equal(await q('[data-room-mask="lounge"] i').first().evaluate(i => parseFloat(getComputedStyle(i).opacity)), 0.78);
     A.equal(await q('[data-room-mask="kitchen"] i').first().evaluate(i => parseFloat(getComputedStyle(i).opacity)), 0);
     A.equal(await q('[data-room-mask="dining"] i').last().evaluate(i => parseFloat(getComputedStyle(i).opacity)), 0.18);
@@ -139,6 +149,7 @@ const baseFixture = JSON.parse(
     await ambientSel.selectOption('day');
     A.equal(await q('main.gc').getAttribute('data-gc-ambient'), 'day');
     A.equal(await q('#art').evaluate(img => img.getAttribute('src')), await p.evaluate(() => t.daySrc));
+    A.equal(await q('[data-genie-lit]').evaluate(el => getComputedStyle(el).display), 'none');
     await ambientSel.selectOption('night');
     A.equal(await q('main.gc').getAttribute('data-gc-ambient'), 'night');
     await q('#gc-dismiss').click();
@@ -306,7 +317,7 @@ const baseFixture = JSON.parse(
     A(/^\d+px$/.test(planeDims.w) && /^\d+px$/.test(planeDims.h));
     await q('#gc-more').click();
     await q('[data-open="diagnostics"]').click();
-    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.0\n'));
+    A((await q('#gc-panel-content pre').innerText()).startsWith('Genie FloorWish v1.9.1\n'));
     await q('#gc-dismiss').click();
 
     A.deepEqual(errors, []);
